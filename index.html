@@ -768,6 +768,8 @@
     async function startNewChat() {
       if (!currentUser && history.length && !confirm("Очистить текущую переписку в этом браузере?")) return;
       history = [];
+      pendingImages = [];
+      renderAttachmentPreview();
       activeChatId = null;
       saveActiveChatId();
       saveHistory();
@@ -983,6 +985,7 @@
       chat.innerHTML = "";
       if (!history.length) {
         chat.innerHTML = welcomeMarkup();
+        updateModelLabel();
         return;
       }
       history.forEach(function (item, index) {
@@ -1004,6 +1007,7 @@
         chat.appendChild(row);
       });
       scrollBottom();
+      updateModelLabel();
     }
 
     function showStatus(message, isError) {
