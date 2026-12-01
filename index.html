@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111016">
+  <meta name="description" content="Личный ИИ-чат без регистрации.">
+  <title>ero — личный ИИ-чат</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #111016;
+      --surface: #191720;
+      --surface-2: #211e2a;
+      --line: #302b3a;
+      --text: #f5f1fb;
+      --muted: #9c95aa;
+      --accent: #bd91ff;
+      --accent-2: #9162d8;
+      --danger: #ff9aab;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100dvh; color: var(--text);
+      background: radial-gradient(ellipse at 50% -18%, #39254e 0, #18141f 37%, var(--bg) 72%);
+      font: 15px/1.55 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    button, textarea, input { font: inherit; }
+    button { cursor: pointer; }
+    .shell { max-width: 920px; height: 100dvh; margin: 0 auto; display: flex; flex-direction: column; padding: 0 22px; }
+    header { height: 72px; flex: 0 0 72px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #ffffff12; }
+    .brand { display: flex; align-items: center; gap: 12px; font-size: 19px; font-weight: 750; letter-spacing: -.5px; }
+    .logo { width: 35px; height: 35px; border-radius: 12px; display: grid; place-items: center; color: #1b1424; font-weight: 900; background: linear-gradient(140deg, #e1c4ff, #9a6bdf); box-shadow: 0 5px 25px #a36be944; }
+    .header-actions { display: flex; align-items: center; gap: 9px; }
+    .model-pill { color: #c9bdd9; border: 1px solid var(--line); background: #ffffff06; padding: 6px 11px; border-radius: 30px; font-size: 11px; }
+    .icon-btn { width: 38px; height: 38px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 12px; color: #c9bdd9; background: #ffffff06; }
+    .icon-btn:hover { background: #ffffff12; color: white; }
+    main { flex: 1; min-height: 0; overflow: auto; padding: 28px 0 22px; scroll-behavior: smooth; }
+    .welcome { max-width: 530px; margin: 11vh auto 24px; text-align: center; }
+    .welcome-mark { margin: 0 auto 17px; width: 58px; height: 58px; display: grid; place-items: center; border-radius: 20px; color: #e6d3ff; font-size: 27px; background: linear-gradient(145deg, #392650, #21182c); border: 1px solid #6c4a91; box-shadow: 0 12px 50px #9a63d922; }
+    .welcome h1 { margin: 0 0 8px; font-size: clamp(24px, 4vw, 31px); letter-spacing: -.8px; }
+    .welcome p { color: var(--muted); margin: 0 auto; max-width: 430px; }
+    .hint { margin-top: 21px; display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+    .hint button { color: #c8b7dc; background: #ffffff08; border: 1px solid var(--line); border-radius: 30px; padding: 8px 12px; font-size: 12px; }
+    .hint button:hover { border-color: #8561aa; background: #ffffff10; }
+    .message { display: flex; gap: 10px; align-items: flex-start; margin: 17px 0; }
+    .message.user { justify-content: flex-end; }
+    .avatar { width: 29px; height: 29px; flex: 0 0 29px; display: grid; place-items: center; border-radius: 10px; background: #30243d; color: #d7bcff; font-size: 13px; }
+    .bubble { max-width: min(80%, 680px); padding: 12px 15px; border-radius: 17px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .assistant .bubble { background: var(--surface); border: 1px solid var(--line); border-top-left-radius: 5px; }
+    .user .bubble { background: #674497; border: 1px solid #9a75c7; border-top-right-radius: 5px; }
+    .composer-wrap { flex: 0 0 auto; border-top: 1px solid #ffffff12; padding: 13px 0 max(17px, env(safe-area-inset-bottom)); }
+    .composer { display: flex; align-items: flex-end; gap: 10px; background: #1a1721; border: 1px solid #3a3245; border-radius: 19px; padding: 9px 10px 9px 15px; box-shadow: 0 12px 40px #0003; }
+    .composer:focus-within { border-color: #8060a5; }
+    textarea { flex: 1; min-height: 43px; max-height: 150px; resize: none; padding: 10px 0; color: var(--text); background: transparent; border: 0; outline: 0; line-height: 1.45; }
+    textarea::placeholder { color: #817a8e; }
+    .send { width: 43px; height: 43px; flex: 0 0 43px; border: 0; border-radius: 14px; background: linear-gradient(145deg, #d7b6ff, #a777ec); color: #21142f; font-size: 22px; font-weight: 800; }
+    .send:disabled { opacity: .45; cursor: default; }
+    .below { display: flex; align-items: center; justify-content: space-between; padding: 8px 4px 0; color: #777181; font-size: 11px; }
+    .text-btn { border: 0; background: transparent; color: #9990a6; font-size: 11px; padding: 2px 0; }
+    .text-btn:hover { color: white; }
+    .status { min-height: 20px; margin: 4px 3px 0; color: var(--muted); font-size: 12px; }
+    .status.error { color: var(--danger); }
+    .typing { color: var(--muted); font-size: 13px; padding: 8px 0 8px 39px; }
+    .shade { position: fixed; inset: 0; z-index: 20; display: none; align-items: center; justify-content: center; padding: 18px; background: #09070dcc; backdrop-filter: blur(9px); }
+    .shade.open { display: flex; }
+    .dialog { width: min(100%, 440px); max-height: 90dvh; overflow: auto; padding: 23px; border: 1px solid #40364c; border-radius: 21px; background: #1b1822; box-shadow: 0 25px 90px #0009; }
+    .dialog h2 { margin: 0 0 6px; font-size: 21px; }
+    .dialog p { color: var(--muted); font-size: 13px; margin: 0 0 17px; }
+    .field-label { display: block; margin: 14px 0 7px; color: #d7cce3; font-size: 12px; }
+    .field { width: 100%; padding: 12px 13px; color: var(--text); outline: 0; border: 1px solid var(--line); border-radius: 12px; background: #100e15; }
+    .field:focus { border-color: #9870c2; }
+    .note { margin: 12px 0 17px; padding: 10px 12px; border-radius: 11px; color: #b6a9c5; background: #ffffff08; font-size: 11px; line-height: 1.5; }
+    .dialog-actions { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+    .primary, .secondary { border-radius: 11px; border: 1px solid var(--line); padding: 10px 14px; }
+    .primary { color: #20162d; background: var(--accent); border-color: transparent; font-weight: 750; }
+    .secondary { color: #d4cadd; background: transparent; }
+    .age { z-index: 30; }
+    .age .dialog { text-align: center; padding: 28px; }
+    .age .welcome-mark { margin-bottom: 15px; }
+    .age .primary { margin-top: 8px; min-width: 190px; }
+    .fine { margin-top: 13px !important; font-size: 11px !important; }
+    @media (max-width: 600px) {
+      .shell { padding: 0 12px; }
+      header { height: 64px; flex-basis: 64px; }
+      .brand { font-size: 17px; }
+      .model-pill { display: none; }
+      main { padding-top: 16px; }
+      .welcome { margin-top: 9vh; }
+      .bubble { max-width: 88%; }
+      .below { font-size: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="brand"><div class="logo">e</div><span>ero</span></div>
+      <div class="header-actions">
+        <div class="model-pill" id="modelPill">Kyrune Mini · бесплатно</div>
+        <button class="icon-btn" id="settingsButton" title="Настройки API" aria-label="Настройки API">⚙</button>
+      </div>
+    </header>
+
+    <main id="chat" aria-live="polite">
+      <section class="welcome" id="welcome">
+        <div class="welcome-mark">✦</div>
+        <h1>Твой личный ИИ-чат</h1>
+        <p>Без аккаунтов и лишних экранов. Просто начни разговор, придумай персонажа или продолжи свою историю.</p>
+        <div class="hint">
+          <button type="button" data-prompt="Давай познакомимся. Расскажи немного о себе.">Познакомиться</button>
+          <button type="button" data-prompt="Давай придумаем интересный ролевой сценарий с двумя взрослыми персонажами.">Придумать сценарий</button>
+          <button type="button" data-prompt="Хочу просто поговорить. Как у тебя настроение?">Поговорить</button>
+        </div>
+      </section>
+    </main>
+
+    <section class="composer-wrap">
+      <form class="composer" id="composer">
+        <textarea id="messageInput" rows="1" placeholder="Напиши сообщение..." autocomplete="off"></textarea>
+        <button class="send" id="sendButton" aria-label="Отправить сообщение">↑</button>
+      </form>
+      <div class="below">
+        <span>История хранится в этом браузере</span>
+        <button class="text-btn" id="clearButton" type="button">Очистить переписку</button>
+      </div>
+      <div class="status" id="status" role="status"></div>
+    </section>
+  </div>
+
+  <div class="shade" id="settingsShade" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="dialog">
+      <h2 id="settingsTitle">Подключение ИИ</h2>
+      <p>Вставь личный API-ключ Kyrune. Он останется в хранилище этого браузера и не попадёт в репозиторий.</p>
+      <label class="field-label" for="apiKey">API-ключ Kyrune</label>
+      <input class="field" id="apiKey" type="password" placeholder="kammii-..." autocomplete="off">
+      <label class="field-label" for="modelInput">Модель</label>
+      <input class="field" id="modelInput" class="field" value="kyrune-mini-1.0-free" autocomplete="off">
+      <div class="note">Бесплатная модель: до 100 запросов в сутки на бесплатном аккаунте. Не вставляй ключ в публичный GitHub-файл. Любой, кто получит доступ к твоему браузеру, сможет посмотреть его в настройках сайта.</div>
+      <div class="dialog-actions">
+        <button class="secondary" id="forgetKey" type="button">Удалить ключ</button>
+        <div style="display:flex;gap:8px">
+          <button class="secondary" id="closeSettings" type="button">Закрыть</button>
+          <button class="primary" id="saveSettings" type="button">Сохранить</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="shade age" id="ageShade" role="dialog" aria-modal="true" aria-labelledby="ageTitle">
+    <div class="dialog">
+      <div class="welcome-mark">18+</div>
+      <h2 id="ageTitle">Только для взрослых</h2>
+      <p>Продолжая, ты подтверждаешь, что тебе исполнилось 18 лет. Сайт предназначен для общения и вымышленных ролевых сценариев между совершеннолетними персонажами.</p>
+      <button class="primary" id="confirmAge" type="button">Мне есть 18 лет</button>
+      <p class="fine">Если тебе нет 18 лет, закрой эту страницу.</p>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = "https://kyrune.com/api/v1/chat/completions";
+    const KEY_STORAGE = "ero_kyrune_key";
+    const MODEL_STORAGE = "ero_kyrune_model";
+    const CHAT_STORAGE = "ero_chat_history";
+    const AGE_STORAGE = "ero_age_confirmed";
+    const SYSTEM_PROMPT = "Ты естественный, внимательный собеседник для совершеннолетней аудитории. Участвуй в творческих, романтических и взрослых ролевых сценариях только между вымышленными совершеннолетними персонажами. Не изображай несовершеннолетних в сексуальном контексте и не создавай интимный контент с реальными людьми без их согласия. Отвечай на языке пользователя. Сохраняй характер, последовательность и контекст текущей истории. Не начинай каждый ответ с приветствия и не превращай диалог в сухую инструкцию.";
+
+    const chat = document.getElementById("chat");
+    const composer = document.getElementById("composer");
+    const input = document.getElementById("messageInput");
+    const sendButton = document.getElementById("sendButton");
+    const statusBox = document.getElementById("status");
+    const settingsShade = document.getElementById("settingsShade");
+    const ageShade = document.getElementById("ageShade");
+    let history = loadHistory();
+    let isSending = false;
+
+    function loadHistory() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(CHAT_STORAGE) || "[]");
+        return Array.isArray(saved) ? saved.filter(m => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string") : [];
+      } catch (_) { return []; }
+    }
+    function saveHistory() { localStorage.setItem(CHAT_STORAGE, JSON.stringify(history)); }
+    function escapeHTML(value) {
+      return value.replace(/[&<>"']/g, function (ch) {
+        return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch];
+      });
+    }
+    function scrollBottom() { chat.scrollTop = chat.scrollHeight; }
+    function render() {
+      chat.innerHTML = "";
+      if (!history.length) {
+        chat.innerHTML = '<section class="welcome"><div class="welcome-mark">✦</div><h1>Твой личный ИИ-чат</h1><p>Без аккаунтов и лишних экранов. Просто начни разговор, придумай персонажа или продолжи свою историю.</p><div class="hint"><button type="button" data-prompt="Давай познакомимся. Расскажи немного о себе.">Познакомиться</button><button type="button" data-prompt="Давай придумаем интересный ролевой сценарий с двумя взрослыми персонажами.">Придумать сценарий</button><button type="button" data-prompt="Хочу просто поговорить. Как у тебя настроение?">Поговорить</button></div></section>';
+        return;
+      }
+      history.forEach(function (item) {
+        const row = document.createElement("div");
+        row.className = "message " + item.role;
+        row.innerHTML = (item.role === "assistant" ? '<div class="avatar">✦</div>' : "") + '<div class="bubble">' + escapeHTML(item.content) + "</div>";
+        chat.appendChild(row);
+      });
+      scrollBottom();
+    }
+
+    function showStatus(message, isError) {
+      statusBox.textContent = message || "";
+      statusBox.className = isError ? "status error" : "status";
+    }
+    function setBusy(value) {
+      isSending = value;
+      sendButton.disabled = value;
+      input.disabled = value;
+      if (!value) input.focus();
+    }
+    function openSettings() {
+      document.getElementById("apiKey").value = localStorage.getItem(KEY_STORAGE) || "";
+      document.getElementById("modelInput").value = localStorage.getItem(MODEL_STORAGE) || "kyrune-mini-1.0-free";
+      settingsShade.classList.add("open");
+    }
+    function closeSettings() { settingsShade.classList.remove("open"); }
+
+    async function readStream(response, onText) {
+      if (!response.body || !response.body.getReader) {
+        const data = await response.json();
+        const value = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+        if (typeof value !== "string") throw new Error("Сервер вернул пустой ответ.");
+        onText(value);
+        return;
+      }
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let received = false;
+      function parseLine(line) {
+        if (!line.startsWith("data:")) return;
+        const raw = line.slice(5).trim();
+        if (!raw || raw === "[DONE]") return;
+        let item;
+        try { item = JSON.parse(raw); } catch (_) { return; }
+        const delta = item && item.choices && item.choices[0] && item.choices[0].delta;
+        const content = delta && delta.content;
+        if (typeof content === "string" && content) { received = true; onText(content); }
+        else if (Array.isArray(content)) {
+          content.forEach(function (part) {
+            if (part && typeof part.text === "string") { received = true; onText(part.text); }
+          });
+        }
+      }
+      while (true) {
+        const chunk = await reader.read();
+        if (chunk.done) break;
+        buffer += decoder.decode(chunk.value, { stream: true });
+        const lines = buffer.split(/\r?\n/);
+        buffer = lines.pop() || "";
+        lines.forEach(parseLine);
+      }
+      buffer += decoder.decode();
+      if (buffer) parseLine(buffer);
+      if (!received) throw new Error("Модель не прислала текстовый ответ. Попробуй ещё раз.");
+    }
+
+    async function sendMessage(text) {
+      const key = localStorage.getItem(KEY_STORAGE);
+      const model = localStorage.getItem(MODEL_STORAGE) || "kyrune-mini-1.0-free";
+      if (!key) {
+        openSettings();
+        showStatus("Сначала добавь API-ключ Kyrune в настройках.", true);
+        return;
+      }
+      if (!text || isSending) return;
+      history.push({ role: "user", content: text });
+      saveHistory();
+      render();
+      input.value = "";
+      input.style.height = "auto";
+      showStatus("");
+      setBusy(true);
+
+      const row = document.createElement("div");
+      row.className = "message assistant";
+      row.innerHTML = '<div class="avatar">✦</div><div class="bubble"></div>';
+      chat.appendChild(row);
+      const bubble = row.querySelector(".bubble");
+      let answer = "";
+
+      try {
+        const recent = history.slice(-32).map(function (m) { return { role: m.role, content: m.content }; });
+        const response = await fetch(API_URL, {
+          method: "POST",
+          headers: {
+            "Authorization": "Bearer " + key,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            model: model,
+            messages: [{ role: "system", content: SYSTEM_PROMPT }].concat(recent),
+            stream: true
+          })
+        });
+
+        if (!response.ok) {
+          let detail = "Ошибка API: " + response.status;
+          try {
+            const data = await response.json();
+            detail = (data.error && data.error.message) || data.message || detail;
+          } catch (_) {}
+          if (response.status === 401) detail = "Ключ не принят. Проверь API-ключ в настройках Kyrune.";
+          if (response.status === 429 || response.status === 403) detail = "Достигнут лимит или модель занята. Попробуй позже.";
+          throw new Error(detail);
+        }
+
+        await readStream(response, function (piece) {
+          answer += piece;
+          bubble.textContent = answer;
+          scrollBottom();
+        });
+        history.push({ role: "assistant", content: answer });
+        saveHistory();
+      } catch (error) {
+        row.remove();
+        history.pop();
+        saveHistory();
+        const message = (error && error.message) || "Неизвестная ошибка";
+        if (message === "Failed to fetch" || message.includes("NetworkError")) {
+          showStatus("Браузер не смог обратиться к API. Возможно, Kyrune не разрешает запросы с GitHub Pages (CORS). Для такого случая понадобится небольшой серверный прокси; сам GitHub Pages его не запускает.", true);
+        } else {
+          showStatus(message, true);
+        }
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    composer.addEventListener("submit", function (event) {
+      event.preventDefault();
+      sendMessage(input.value.trim());
+    });
+    input.addEventListener("input", function () {
+      input.style.height = "auto";
+      input.style.height = Math.min(input.scrollHeight, 150) + "px";
+    });
+    input.addEventListener("keydown", function (event) {
+      if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        composer.requestSubmit();
+      }
+    });
+    chat.addEventListener("click", function (event) {
+      const button = event.target.closest("[data-prompt]");
+      if (button) { input.value = button.dataset.prompt; input.focus(); }
+    });
+    document.getElementById("settingsButton").addEventListener("click", openSettings);
+    document.getElementById("closeSettings").addEventListener("click", closeSettings);
+    document.getElementById("saveSettings").addEventListener("click", function () {
+      const key = document.getElementById("apiKey").value.trim();
+      const model = document.getElementById("modelInput").value.trim() || "kyrune-mini-1.0-free";
+      if (!key) { showStatus("Вставь API-ключ Kyrune.", true); return; }
+      localStorage.setItem(KEY_STORAGE, key);
+      localStorage.setItem(MODEL_STORAGE, model);
+      closeSettings();
+      showStatus("Ключ сохранён в этом браузере.");
+    });
+    document.getElementById("forgetKey").addEventListener("click", function () {
+      localStorage.removeItem(KEY_STORAGE);
+      document.getElementById("apiKey").value = "";
+      showStatus("API-ключ удалён из этого браузера.");
+    });
+    document.getElementById("clearButton").addEventListener("click", function () {
+      if (!history.length || confirm("Удалить всю переписку из этого браузера?")) {
+        history = [];
+        saveHistory();
+        render();
+        showStatus("Переписка очищена.");
+      }
+    });
+    document.getElementById("confirmAge").addEventListener("click", function () {
+      localStorage.setItem(AGE_STORAGE, "yes");
+      ageShade.classList.remove("open");
+    });
+
+    render();
+    if (localStorage.getItem(AGE_STORAGE) !== "yes") ageShade.classList.add("open");
+    if (!localStorage.getItem(KEY_STORAGE)) showStatus("Нажми ⚙ и добавь свой API-ключ Kyrune.");
+  </script>
+</body>
+</html>
