@@ -385,6 +385,9 @@
 
   <script>
     const API_URL = "https://kyrune.com/api/v1/chat/completions";
+    const ERO_API_BASE = "https://br-divine-mud-bg4yk8bu-eroapi.compute.c-9.eu-central-1.aws.neon.tech";
+    const SESSION_STORAGE = "ero_verify_session";
+    const LOGIN_STATE_STORAGE = "ero_verify_login_state";
     const KEY_STORAGE = "ero_kyrune_key";
     const MODEL_STORAGE = "ero_kyrune_model";
     const CHAT_STORAGE = "ero_chat_history";
@@ -398,8 +401,13 @@
     const statusBox = document.getElementById("status");
     const settingsShade = document.getElementById("settingsShade");
     const ageShade = document.getElementById("ageShade");
+    const mobileHistoryShade = document.getElementById("mobileHistoryShade");
     const modelPill = document.getElementById("modelPill");
     let history = loadHistory();
+    let authToken = localStorage.getItem(SESSION_STORAGE) || "";
+    let currentUser = null;
+    let cloudChats = [];
+    let activeChatId = null;
     let isSending = false;
 
     function loadHistory() {
@@ -409,6 +417,228 @@
       } catch (_) { return []; }
     }
     function saveHistory() { localStorage.setItem(CHAT_STORAGE, JSON.stringify(history)); }
+    function saveHistory() { localStorage.setItem(CHAT_STORAGE, JSON.stringify(history)); }
+    function activeChatStorageKey() {
+      return currentUser ? "ero_active_chat_" + currentUser.telegramId : "";
+    }
+    function saveActiveChatId() {
+      if (!currentUser) return;
+      if (activeChatId) localStorage.setItem(activeChatStorageKey(), activeChatId);
+      else localStorage.removeItem(activeChatStorageKey());
+    }
+    async function apiRequest(path, options) {
+      const config = Object.assign({ method: "GET", cache: "no-store" }, options || {});
+      config.headers = Object.assign({}, config.headers || {});
+      if (authToken) config.headers.Authorization = "Bearer " + authToken;
+      if (config.body && !config.headers["Content-Type"]) config.headers["Content-Type"] = "application/json";
+      const response = await fetch(ERO_API_BASE + path, config);
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Ошибка API: " + response.status);
+      return data;
+    }
+    function updateAccountUI() {
+      const button = document.getElementById("authButton");
+      const label = button.querySelector(".auth-label");
+      const storageLabel = document.getElementById("storageLabel");
+      const caption = document.getElementById("historyCaption");
+      if (currentUser) {
+        label.textContent = currentUser.username ? "@" + currentUser.username : currentUser.displayName;
+        button.title = "Выйти из аккаунта " + (currentUser.displayName || "");
+        storageLabel.textContent = "Облачное сохранение";
+        caption.textContent = "История синхронизируется с твоим аккаунтом";
+      } else {
+        label.textContent = "Войти";
+        button.title = "Войти через NettleGroup Verify";
+        storageLabel.textContent = "Локальная история";
+        caption.textContent = "Войди через Verify, чтобы хранить чаты в аккаунте";
+      }
+    }
+    function renderChatList() {
+      const containers = [
+        document.getElementById("desktopChatList"),
+        document.getElementById("mobileChatList")
+      ];
+      const emptyText = currentUser
+        ? "Пока нет сохранённых диалогов. Начни новый разговор."
+        : "Войди через NettleGroup Verify, чтобы сохранять переписки в аккаунте.";
+      const markup = cloudChats.length ? cloudChats.map(function(item) {
+        const title = escapeHTML(item.title || "Новый диалог");
+        const date = item.updated_at
+          ? new Date(item.updated_at).toLocaleDateString("ru-RU", { day: "numeric", month: "short" })
+          : "";
+        const active = item.id === activeChatId ? " active" : "";
+        const safeId = escapeHTML(item.id);
+        return '<div class="chat-list-item">' +
+          '<button class="chat-item' + active + '" type="button" data-chat-id="' + safeId + '">' +
+          '<span class="chat-item-title">' + title + '</span>' +
+          '<span class="chat-item-sub">' + escapeHTML(date) + ' · ' + Number(item.message_count || 0) + ' сообщ.</span>' +
+          '</button><button class="chat-delete" type="button" data-delete-chat-id="' + safeId + '" aria-label="Удалить диалог" title="Удалить">×</button></div>';
+      }).join("") : '<div class="chat-list-empty">' + emptyText + "</div>";
+      containers.forEach(function(container) {
+        if (container) container.innerHTML = markup;
+      });
+    }
+    async function refreshCloudChats() {
+      const data = await apiRequest("/api/ero/chats");
+      cloudChats = Array.isArray(data.chats) ? data.chats : [];
+      renderChatList();
+    }
+    async function createCloudChat(title) {
+      const data = await apiRequest("/api/ero/chats", {
+        method: "POST",
+        body: JSON.stringify({ title: title || "Новый диалог" })
+      });
+      activeChatId = data.chat.id;
+      saveActiveChatId();
+      await refreshCloudChats();
+      return activeChatId;
+    }
+    async function saveCloudMessage(role, content) {
+      if (!currentUser || !authToken) return true;
+      try {
+        if (!activeChatId) {
+          const title = role === "user" ? content.slice(0, 58) : "Новый диалог";
+          await createCloudChat(title);
+        }
+        await apiRequest("/api/ero/chats/" + encodeURIComponent(activeChatId) + "/messages", {
+          method: "POST",
+          body: JSON.stringify({ role: role, content: content })
+        });
+        await refreshCloudChats();
+        return true;
+      } catch (error) {
+        showStatus("Не удалось синхронизировать переписку: " + (error.message || "ошибка соединения"), true);
+        return false;
+      }
+    }
+    async function openCloudChat(id, closePanel) {
+      try {
+        const data = await apiRequest("/api/ero/chats/" + encodeURIComponent(id) + "/messages");
+        activeChatId = id;
+        saveActiveChatId();
+        history = (data.messages || []).map(function(message) {
+          return { role: message.role, content: message.content };
+        });
+        saveHistory();
+        render();
+        renderChatList();
+        if (closePanel) mobileHistoryShade.classList.remove("open");
+        showStatus("");
+      } catch (error) {
+        showStatus("Не удалось открыть диалог: " + (error.message || "ошибка"), true);
+      }
+    }
+    async function handleChatListClick(event) {
+      const deleteButton = event.target.closest("[data-delete-chat-id]");
+      if (deleteButton) {
+        const id = deleteButton.dataset.deleteChatId;
+        if (!confirm("Удалить этот диалог и все его сообщения?")) return;
+        try {
+          await apiRequest("/api/ero/chats/" + encodeURIComponent(id), { method: "DELETE" });
+          cloudChats = cloudChats.filter(function(item) { return item.id !== id; });
+          if (activeChatId === id) {
+            activeChatId = null;
+            saveActiveChatId();
+            history = [];
+            saveHistory();
+            render();
+            if (cloudChats.length) await openCloudChat(cloudChats[0].id, true);
+          }
+          renderChatList();
+          showStatus("Диалог удалён.");
+        } catch (error) {
+          showStatus("Не удалось удалить диалог: " + (error.message || "ошибка"), true);
+        }
+        return;
+      }
+      const chatButton = event.target.closest("[data-chat-id]");
+      if (chatButton) await openCloudChat(chatButton.dataset.chatId, true);
+    }
+    async function startNewChat() {
+      if (!currentUser && history.length && !confirm("Очистить текущую переписку в этом браузере?")) return;
+      history = [];
+      activeChatId = null;
+      saveActiveChatId();
+      saveHistory();
+      render();
+      renderChatList();
+      mobileHistoryShade.classList.remove("open");
+      showStatus(currentUser ? "Новый диалог. Он появится в списке после первого сообщения." : "Начат новый диалог.");
+      input.focus();
+    }
+    function startVerifyLogin() {
+      const state = crypto.randomUUID().replace(/-/g, "");
+      localStorage.setItem(LOGIN_STATE_STORAGE, state);
+      location.href = "https://www.nettlegroup.space/ero-login.html?state=" + encodeURIComponent(state);
+    }
+    function acceptLoginReturn() {
+      const params = new URLSearchParams(location.hash.replace(/^#/, ""));
+      const token = params.get("ero_token");
+      if (!token) return;
+      const returnedState = params.get("ero_state") || "";
+      const expectedState = localStorage.getItem(LOGIN_STATE_STORAGE) || "";
+      if (expectedState && returnedState === expectedState) {
+        authToken = token;
+        localStorage.setItem(SESSION_STORAGE, token);
+        localStorage.removeItem(LOGIN_STATE_STORAGE);
+      } else {
+        showStatus("Ответ авторизации не совпал с начатым входом. Попробуй ещё раз.", true);
+      }
+      window.history.replaceState(null, document.title, location.pathname + location.search);
+    }
+    async function initializeAccount() {
+      acceptLoginReturn();
+      authToken = localStorage.getItem(SESSION_STORAGE) || "";
+      if (!authToken) {
+        currentUser = null;
+        updateAccountUI();
+        renderChatList();
+        return;
+      }
+      try {
+        const me = await apiRequest("/api/ero/me");
+        currentUser = me.user;
+        updateAccountUI();
+        await refreshCloudChats();
+        const savedActive = localStorage.getItem(activeChatStorageKey());
+        if (savedActive && cloudChats.some(function(item) { return item.id === savedActive; })) {
+          await openCloudChat(savedActive, false);
+        } else if (history.length) {
+          const importHistory = history.slice();
+          if (confirm("Перенести текущую переписку из этого браузера в аккаунт NettleGroup Verify?")) {
+            const firstUser = importHistory.find(function(item) { return item.role === "user"; });
+            await createCloudChat(firstUser ? firstUser.content.slice(0, 58) : "Импортированный диалог");
+            for (const item of importHistory) {
+              await apiRequest("/api/ero/chats/" + encodeURIComponent(activeChatId) + "/messages", {
+                method: "POST",
+                body: JSON.stringify(item)
+              });
+            }
+            await refreshCloudChats();
+            showStatus("Старая переписка перенесена в аккаунт.");
+          } else if (cloudChats.length) {
+            history = [];
+            saveHistory();
+            await openCloudChat(cloudChats[0].id, false);
+          } else {
+            history = [];
+            saveHistory();
+            render();
+          }
+        } else if (cloudChats.length) {
+          await openCloudChat(cloudChats[0].id, false);
+        } else {
+          render();
+        }
+      } catch (error) {
+        authToken = "";
+        localStorage.removeItem(SESSION_STORAGE);
+        currentUser = null;
+        updateAccountUI();
+        renderChatList();
+        showStatus("Не удалось проверить аккаунт: " + (error.message || "ошибка") + ". Попробуй войти заново.", true);
+      }
+    }
     function escapeHTML(value) {
       return value.replace(/[&<>"']/g, function (ch) {
         return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch];
