@@ -1124,9 +1124,9 @@
           const afterImage = history.slice(lastImageIndex + 1).slice(-4);
           const visionWindow = beforeImage.concat([history[lastImageIndex]], afterImage);
           let remainingChars = 5200;
-          recent = visionWindow.map(function(item, index) {
+          recent = visionWindow.slice().reverse().map(function(item) {
             const parsed = decodeStoredMessage(item.content);
-            const isImageMessage = index === beforeImage.length;
+            const isImageMessage = item === history[lastImageIndex];
             let text = parsed.text || "";
             if (text.length > 1400) text = text.slice(-1400);
             if (text.length > remainingChars) text = text.slice(-Math.max(0, remainingChars));
@@ -1137,7 +1137,7 @@
             return { role: item.role, content: content };
           }).filter(function(message) {
             return typeof message.content === "string" ? message.content.length > 0 : true;
-          });
+          }).reverse();
         } else {
           recent = history.slice(-32).map(function(m) {
             return { role: m.role, content: toApiContent(m.content) };
@@ -1155,7 +1155,7 @@
           body: JSON.stringify({
             model: requestModel,
             messages: [{ role: "system", content: SYSTEM_PROMPT }].concat(recent),
-            max_tokens: hasVisionContext ? 768 : 2048,
+            ...(hasVisionContext ? { max_tokens: 768 } : {}),
             stream: true
           })
         });
@@ -1190,6 +1190,8 @@
         const message = (error && error.message) || "Неизвестная ошибка";
         if (message === "Failed to fetch" || message.includes("NetworkError")) {
           showStatus("Браузер не смог обратиться к Kyrune. Проверь соединение или CORS для API.", true);
+        } else if (message.toLowerCase().includes("lower the context size") || message.toLowerCase().includes("context size or response length")) {
+          showStatus("GLM-4.6V всё ещё считает запрос слишком большим. Отправь одно фото в новом диалоге или сократи подпись к нему.", true);
         } else {
           showStatus(message, true);
         }
