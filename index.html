@@ -407,6 +407,32 @@
       *,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}
     }
 
+
+    /* Photo attachments and Vision messages */
+    .attachment-preview{max-width:850px;margin:0 auto 9px;display:flex;flex-wrap:wrap;gap:9px}
+    .attachment-preview[hidden]{display:none}
+    .attachment-item{position:relative;width:76px;height:76px;border:1px solid #45414c;border-radius:13px;overflow:hidden;background:#18181c}
+    .attachment-item img{width:100%;height:100%;object-fit:cover;display:block}
+    .attachment-remove{position:absolute;top:4px;right:4px;width:22px;height:22px;border:0;border-radius:50%;background:#16141bdd;color:#fff;font-size:16px;line-height:1}
+    .attach-button{width:39px;height:39px;flex:0 0 39px;display:grid;place-items:center;border:1px solid #48454f;border-radius:13px;background:#ffffff06;color:#c9c3d0;transition:background .15s,border-color .15s}
+    .attach-button:hover{background:#ffffff10;border-color:#81718f}
+    .attach-button:disabled{opacity:.4;cursor:default}
+    .attachment-caption{max-width:850px;margin:0 auto 7px;color:#aaa2b2;font-size:10px}
+    .message-image-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}
+    .message-image{display:block;width:auto;max-width:min(300px,100%);max-height:300px;object-fit:contain;border:1px solid #ffffff18;border-radius:12px;cursor:zoom-in;background:#111}
+    .image-viewer{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:28px;background:#09080def;backdrop-filter:blur(8px)}
+    .image-viewer[hidden]{display:none}
+    .image-viewer img{max-width:min(94vw,1400px);max-height:90vh;object-fit:contain;border-radius:12px;box-shadow:0 24px 90px #000a}
+    .image-viewer-close{position:absolute;top:18px;right:22px;width:42px;height:42px;border:1px solid #ffffff30;border-radius:50%;background:#24212a;color:#fff;font-size:27px;line-height:1}
+    @media(max-width:700px){
+      .attachment-preview{margin-bottom:7px}
+      .attach-button{width:36px;height:36px;flex-basis:36px;border-radius:11px}
+      .attachment-item{width:65px;height:65px}
+      .message-image{max-width:min(240px,100%);max-height:240px}
+      .image-viewer{padding:12px}
+      .image-viewer img{max-width:96vw;max-height:86vh}
+    }
+
   </style>
 </head>
 <body>
@@ -491,7 +517,12 @@
         </main>
 
         <section class="composer-zone">
+          <div class="attachment-preview" id="attachmentPreview" hidden></div>
           <form class="composer" id="composer">
+            <input id="imageInput" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
+            <button class="attach-button" id="attachButton" type="button" aria-label="Прикрепить фото" title="Прикрепить фото">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </button>
             <textarea id="messageInput" rows="1" placeholder="Напиши сообщение..." autocomplete="off"></textarea>
             <button class="send" id="sendButton" aria-label="Отправить сообщение">↑</button>
           </form>
@@ -542,8 +573,15 @@
     </div>
   </div>
 
+  <div class="image-viewer" id="imageViewer" hidden role="dialog" aria-modal="true" aria-label="Просмотр изображения">
+    <button class="image-viewer-close" id="closeImageViewer" type="button" aria-label="Закрыть">×</button>
+    <img id="imageViewerImage" alt="Увеличенное изображение">
+  </div>
+
   <script>
     const API_URL = "https://kyrune.com/api/v1/chat/completions";
+    const API_VISION_URL = "https://kyrune.red/api/v1/chat/completions";
+    const IMAGE_MESSAGE_PREFIX = "ERO_IMAGE_V1:";
     const ERO_API_BASE = "https://br-divine-mud-bg4yk8bu-eroapi.compute.c-9.eu-central-1.aws.neon.tech";
     const SESSION_STORAGE = "ero_verify_session";
     const LOGIN_STATE_STORAGE = "ero_verify_login_state";
@@ -568,6 +606,7 @@
     let cloudChats = [];
     let activeChatId = null;
     let isSending = false;
+    let pendingImages = [];
 
     function loadHistory() {
       try {
@@ -575,8 +614,14 @@
         return Array.isArray(saved) ? saved.filter(m => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string") : [];
       } catch (_) { return []; }
     }
-    function saveHistory() { localStorage.setItem(CHAT_STORAGE, JSON.stringify(history)); }
-    function saveHistory() { localStorage.setItem(CHAT_STORAGE, JSON.stringify(history)); }
+    function saveHistory() {
+      try { localStorage.setItem(CHAT_STORAGE, JSON.stringify(history)); }
+      catch (_) { showStatus("Память браузера переполнена. Войди через Verify, чтобы сохранять большие переписки в облаке.", true); }
+    }
+    function saveHistory() {
+      try { localStorage.setItem(CHAT_STORAGE, JSON.stringify(history)); }
+      catch (_) { showStatus("Память браузера переполнена. Войди через Verify, чтобы сохранять большие переписки в облаке.", true); }
+    }
     function activeChatStorageKey() {
       return currentUser ? "ero_active_chat_" + currentUser.telegramId : "";
     }
@@ -663,7 +708,7 @@
       if (!currentUser || !authToken) return true;
       try {
         if (!activeChatId) {
-          const title = role === "user" ? content.slice(0, 58) : "Новый диалог";
+          const title = role === "user" ? (decodeStoredMessage(content).text || "Фото").slice(0, 58) : "Новый диалог";
           await createCloudChat(title);
         }
         await apiRequest("/api/ero/chats/" + encodeURIComponent(activeChatId) + "/messages", {
@@ -836,6 +881,104 @@
     function welcomeMarkup() {
       return '<section class="welcome"><div class="welcome-orb">✦</div><div class="eyebrow" style="margin-bottom:12px">ТВОЙ ИИ-СОБЕСЕДНИК</div><h1>С чего начнём?</h1><p>Можно просто поговорить, придумать персонажа или вместе создать историю. Не нужно подбирать идеальные слова — начни как удобно.</p><div class="prompt-grid"><button class="prompt-card" type="button" data-prompt="Давай познакомимся. Расскажи немного о себе."><span class="prompt-symbol">✧</span><span><span class="prompt-name">Познакомиться</span><span class="prompt-hint">Начать с обычного разговора</span></span></button><button class="prompt-card" type="button" data-prompt="Давай придумаем интересный ролевой сценарий с двумя взрослыми персонажами."><span class="prompt-symbol">◇</span><span><span class="prompt-name">Придумать историю</span><span class="prompt-hint">Создать свой сценарий</span></span></button><button class="prompt-card" type="button" data-prompt="Хочу просто поговорить. Как у тебя настроение?"><span class="prompt-symbol">☾</span><span><span class="prompt-name">Просто поговорить</span><span class="prompt-hint">Без темы и обязательств</span></span></button></div></section>';
     }
+    async function processImageFile(file) {
+      if (!file || !/^image\/(jpeg|png|webp)$/i.test(file.type)) {
+        throw new Error("Поддерживаются изображения JPG, PNG и WebP.");
+      }
+      if (file.size > 20 * 1024 * 1024) throw new Error("Исходное изображение больше 20 МБ.");
+      const objectUrl = URL.createObjectURL(file);
+      let image;
+      try {
+        image = await new Promise(function(resolve, reject) {
+          const element = new Image();
+          element.onload = function() { resolve(element); };
+          element.onerror = function() { reject(new Error("Не удалось открыть изображение.")); };
+          element.src = objectUrl;
+        });
+      } finally {
+        URL.revokeObjectURL(objectUrl);
+      }
+
+      let scale = Math.min(1, 1800 / Math.max(image.naturalWidth, image.naturalHeight));
+      let quality = 0.88;
+      let blob = null;
+      for (let attempt = 0; attempt < 7; attempt++) {
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+        const context = canvas.getContext("2d", { alpha: false });
+        if (!context) throw new Error("Браузер не смог обработать изображение.");
+        context.fillStyle = "#ffffff";
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        blob = await new Promise(function(resolve) { canvas.toBlob(resolve, "image/jpeg", quality); });
+        if (blob && blob.size <= 700 * 1024) break;
+        scale *= 0.84;
+        quality = Math.max(0.62, quality - 0.045);
+      }
+      if (!blob || blob.size > 700 * 1024) throw new Error("Не удалось уменьшить фото до 700 КБ. Выбери изображение поменьше.");
+      return await new Promise(function(resolve, reject) {
+        const reader = new FileReader();
+        reader.onload = function() { resolve(String(reader.result)); };
+        reader.onerror = function() { reject(new Error("Не удалось прочитать изображение.")); };
+        reader.readAsDataURL(blob);
+      });
+    }
+    async function addPastedImages(files) {
+      if (pendingImages.length + files.length > 2) {
+        showStatus("Можно прикрепить не больше двух изображений к одному сообщению.", true);
+        return;
+      }
+      for (const file of files) {
+        try {
+          pendingImages.push({ dataUrl: await processImageFile(file), name: "Вставленное изображение" });
+          renderAttachmentPreview();
+        } catch (error) {
+          showStatus((error && error.message) || "Не удалось обработать изображение.", true);
+        }
+      }
+    }
+    function decodeStoredMessage(value) {
+      if (typeof value !== "string" || !value.startsWith(IMAGE_MESSAGE_PREFIX)) {
+        return { text: String(value == null ? "" : value), images: [] };
+      }
+      try {
+        const parsed = JSON.parse(value.slice(IMAGE_MESSAGE_PREFIX.length));
+        const images = Array.isArray(parsed.images)
+          ? parsed.images.filter(function(src) { return typeof src === "string" && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(src); }).slice(0, 2)
+          : [];
+        return { text: typeof parsed.text === "string" ? parsed.text : "", images: images };
+      } catch (_) {
+        return { text: "[Не удалось прочитать прикреплённое изображение]", images: [] };
+      }
+    }
+    function encodeStoredMessage(text, images) {
+      return IMAGE_MESSAGE_PREFIX + JSON.stringify({ text: String(text || ""), images: images.slice(0, 2) });
+    }
+    function toApiContent(value) {
+      const parsed = decodeStoredMessage(value);
+      if (!parsed.images.length) return parsed.text;
+      const parts = [];
+      if (parsed.text) parts.push({ type: "text", text: parsed.text });
+      parsed.images.forEach(function(src) {
+        parts.push({ type: "image_url", image_url: { url: src } });
+      });
+      return parts;
+    }
+    function renderAttachmentPreview() {
+      const tray = document.getElementById("attachmentPreview");
+      if (!pendingImages.length) {
+        tray.hidden = true;
+        tray.innerHTML = "";
+        updateModelLabel();
+        return;
+      }
+      tray.hidden = false;
+      tray.innerHTML = pendingImages.map(function(item, index) {
+        return '<div class="attachment-item"><img src="' + item.dataUrl + '" alt="Прикреплённое фото"><button class="attachment-remove" type="button" data-remove-image="' + index + '" aria-label="Убрать фото">×</button></div>';
+      }).join("");
+      updateModelLabel();
+    }
     function render() {
       chat.innerHTML = "";
       if (!history.length) {
@@ -849,7 +992,14 @@
           row.innerHTML = '<div class="avatar">✦</div><div class="message-body"><div class="message-meta">ERO · AI</div><div class="bubble">' +
             renderRichText(item.content) + '</div><div class="message-tools"><button class="message-tool" type="button" data-copy-message="' + index + '" aria-label="Скопировать ответ" title="Скопировать ответ"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" stroke="currentColor" stroke-width="1.6"/></svg>Копировать</button></div></div>';
         } else {
-          row.innerHTML = '<div class="message-body"><div class="message-meta">ВЫ</div><div class="bubble">' + escapeHTML(item.content) + "</div></div>";
+          const parsed = decodeStoredMessage(item.content);
+          const textMarkup = parsed.text ? escapeHTML(parsed.text).replace(/\n/g, "<br>") : "";
+          const imageMarkup = parsed.images.length
+            ? '<div class="message-image-list">' + parsed.images.map(function(src) {
+                return '<img class="message-image" data-image-viewer="true" src="' + src + '" alt="Прикреплённое фото" loading="lazy">';
+              }).join("") + "</div>"
+            : "";
+          row.innerHTML = '<div class="message-body"><div class="message-meta">ВЫ</div><div class="bubble">' + textMarkup + imageMarkup + "</div></div>";
         }
         chat.appendChild(row);
       });
@@ -864,11 +1014,18 @@
       isSending = value;
       sendButton.disabled = value;
       input.disabled = value;
+      document.getElementById("attachButton").disabled = value;
+      document.getElementById("imageInput").disabled = value;
       if (!value) input.focus();
     }
     function updateModelLabel() {
       const model = localStorage.getItem(MODEL_STORAGE) || "kyrune-mini-1.0-free";
-      modelPill.textContent = model.includes("free") ? "Kyrune Mini · free" : model;
+      const hasVisionContext = pendingImages.length > 0 || history.some(function(item) {
+        return decodeStoredMessage(item.content).images.length > 0;
+      });
+      modelPill.textContent = hasVisionContext || model === "glm-4.6v"
+        ? "GLM-4.6V · Vision"
+        : model.includes("free") ? "Kyrune Mini · free" : model;
     }
     function openSettings() {
       document.getElementById("apiKey").value = localStorage.getItem(KEY_STORAGE) || "";
@@ -918,25 +1075,31 @@
       if (!received) throw new Error("Модель не прислала текстовый ответ. Попробуй ещё раз.");
     }
 
-    async function sendMessage(text) {
+    async function sendMessage(text, selectedImages) {
       const key = localStorage.getItem(KEY_STORAGE);
-      const model = localStorage.getItem(MODEL_STORAGE) || "kyrune-mini-1.0-free";
+      const savedModel = localStorage.getItem(MODEL_STORAGE) || "kyrune-mini-1.0-free";
+      const images = (selectedImages || pendingImages).map(function(item) {
+        return typeof item === "string" ? item : item.dataUrl;
+      }).filter(Boolean).slice(0, 2);
       if (!key) {
         openSettings();
         showStatus("Сначала добавь API-ключ Kyrune в настройках.", true);
         return;
       }
-      if (!text || isSending) return;
+      if ((!text && !images.length) || isSending) return;
 
-      history.push({ role: "user", content: text });
+      const storedContent = images.length ? encodeStoredMessage(text, images) : text;
+      history.push({ role: "user", content: storedContent });
       saveHistory();
       render();
       input.value = "";
       input.style.height = "auto";
-      showStatus("");
+      pendingImages = [];
+      renderAttachmentPreview();
+      showStatus(images.length ? "Фото отправлены на анализ через GLM-4.6V." : "");
       setBusy(true);
 
-      if (currentUser) await saveCloudMessage("user", text);
+      if (currentUser) await saveCloudMessage("user", storedContent);
 
       const row = document.createElement("div");
       row.className = "message assistant";
@@ -946,8 +1109,15 @@
       let answer = "";
 
       try {
-        const recent = history.slice(-32).map(function (m) { return { role: m.role, content: m.content }; });
-        const response = await fetch(API_URL, {
+        const recent = history.slice(-32).map(function(m) {
+          return { role: m.role, content: toApiContent(m.content) };
+        });
+        const hasVisionContext = recent.some(function(message) {
+          return Array.isArray(message.content) && message.content.some(function(part) { return part.type === "image_url"; });
+        });
+        const requestModel = hasVisionContext ? "glm-4.6v" : savedModel;
+        const requestUrl = hasVisionContext || requestModel === "glm-4.6v" ? API_VISION_URL : API_URL;
+        const response = await fetch(requestUrl, {
           method: "POST",
           headers: {
             "Authorization": "Bearer " + key,
@@ -955,7 +1125,7 @@
             "Accept": "text/event-stream, application/json"
           },
           body: JSON.stringify({
-            model: model,
+            model: requestModel,
             messages: [{ role: "system", content: SYSTEM_PROMPT }].concat(recent),
             stream: true
           })
@@ -968,11 +1138,12 @@
             detail = (data.error && data.error.message) || data.message || detail;
           } catch (_) {}
           if (response.status === 401) detail = "Ключ не принят. Проверь API-ключ в настройках Kyrune.";
-          if (response.status === 429 || response.status === 403) detail = "Достигнут лимит или модель занята. Попробуй позже.";
+          if (response.status === 429 || response.status === 403) detail = "Достигнут лимит или модель занята. На бесплатном тарифе GLM-4.6V доступно 10 запросов в сутки.";
+          if (hasVisionContext && response.status === 404) detail = "Kyrune не нашёл модель GLM-4.6V. Проверь доступность модели в своём аккаунте.";
           throw new Error(detail);
         }
 
-        await readStream(response, function (piece) {
+        await readStream(response, function(piece) {
           answer += piece;
           bubble.textContent = answer;
           scrollBottom();
@@ -981,24 +1152,64 @@
         saveHistory();
         if (currentUser) await saveCloudMessage("assistant", answer);
         render();
+        updateModelLabel();
+        showStatus("");
       } catch (error) {
         row.remove();
         saveHistory();
         render();
         const message = (error && error.message) || "Неизвестная ошибка";
         if (message === "Failed to fetch" || message.includes("NetworkError")) {
-          showStatus("Браузер не смог обратиться к API. Возможно, Kyrune не разрешает запросы с GitHub Pages (CORS). Для такого случая понадобится небольшой серверный прокси; сам GitHub Pages его не запускает.", true);
+          showStatus("Браузер не смог обратиться к Kyrune. Проверь соединение или CORS для API.", true);
         } else {
           showStatus(message, true);
         }
       } finally {
         setBusy(false);
+        updateModelLabel();
       }
     }
 
+    document.getElementById("attachButton").addEventListener("click", function() {
+      document.getElementById("imageInput").click();
+    });
+    document.getElementById("imageInput").addEventListener("change", async function(event) {
+      const files = Array.from(event.target.files || []);
+      event.target.value = "";
+      if (!files.length) return;
+      if (pendingImages.length + files.length > 2) {
+        showStatus("Можно прикрепить не больше двух изображений к одному сообщению.", true);
+        return;
+      }
+      for (const file of files) {
+        try {
+          const dataUrl = await processImageFile(file);
+          pendingImages.push({ dataUrl: dataUrl, name: file.name });
+          renderAttachmentPreview();
+        } catch (error) {
+          showStatus((error && error.message) || "Не удалось обработать изображение.", true);
+        }
+      }
+    });
+    document.getElementById("attachmentPreview").addEventListener("click", function(event) {
+      const remove = event.target.closest("[data-remove-image]");
+      if (!remove) return;
+      pendingImages.splice(Number(remove.dataset.removeImage), 1);
+      renderAttachmentPreview();
+    });
+    document.getElementById("imageViewer").addEventListener("click", function(event) {
+      if (event.target.id === "imageViewer" || event.target.id === "closeImageViewer") {
+        document.getElementById("imageViewer").hidden = true;
+        document.getElementById("imageViewerImage").src = "";
+      }
+    });
+    document.getElementById("closeImageViewer").addEventListener("click", function() {
+      document.getElementById("imageViewer").hidden = true;
+      document.getElementById("imageViewerImage").src = "";
+    });
     composer.addEventListener("submit", function (event) {
       event.preventDefault();
-      sendMessage(input.value.trim());
+      sendMessage(input.value.trim(), pendingImages);
     });
     input.addEventListener("input", function () {
       input.style.height = "auto";
@@ -1011,6 +1222,12 @@
       }
     });
     chat.addEventListener("click", function (event) {
+      const clickedImage = event.target.closest("[data-image-viewer]");
+      if (clickedImage) {
+        document.getElementById("imageViewerImage").src = clickedImage.src;
+        document.getElementById("imageViewer").hidden = false;
+        return;
+      }
       const copyButton = event.target.closest("[data-copy-message]");
       if (copyButton) {
         const item = history[Number(copyButton.dataset.copyMessage)];
@@ -1090,6 +1307,7 @@
     });
 
     render();
+    renderAttachmentPreview();
     updateModelLabel();
     updateAccountUI();
     renderChatList();
