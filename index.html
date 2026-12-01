@@ -567,7 +567,14 @@
       input.focus();
     }
     function startVerifyLogin() {
-      const state = crypto.randomUUID().replace(/-/g, "");
+      let state;
+      if (crypto && typeof crypto.randomUUID === "function") {
+        state = crypto.randomUUID().replace(/-/g, "");
+      } else {
+        const bytes = new Uint8Array(24);
+        crypto.getRandomValues(bytes);
+        state = Array.from(bytes, function(byte) { return byte.toString(16).padStart(2, "0"); }).join("");
+      }
       localStorage.setItem(LOGIN_STATE_STORAGE, state);
       location.href = "https://www.nettlegroup.space/ero-login.html?state=" + encodeURIComponent(state);
     }
