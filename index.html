@@ -54,6 +54,19 @@
     }
     .brand-name { font-size: 19px; line-height: 1.05; font-weight: 780; letter-spacing: -.6px; }
     .brand-sub { margin-top: 4px; color: #8d8197; font-size: 9px; letter-spacing: 1.65px; font-weight: 650; }
+    .side-new-chat{width:100%;display:flex;align-items:center;gap:9px;margin:0 0 9px;padding:10px 11px;border:1px solid #493a57;border-radius:11px;color:#e4d5ee;background:#a77ac214;font-size:11px;font-weight:650;text-align:left}
+    .side-new-chat:hover{background:#a77ac226;border-color:#806496}
+    .chat-list{display:flex;flex-direction:column;gap:5px;max-height:42vh;overflow:auto;scrollbar-width:thin;scrollbar-color:#4a3d54 transparent}
+    .chat-list-empty{padding:10px 9px;color:#817889;font-size:10px;line-height:1.6}
+    .chat-list-item{display:flex;align-items:center;gap:3px;min-width:0}
+    .chat-item{flex:1;min-width:0;padding:9px;border:1px solid transparent;border-radius:9px;color:#b9afc3;background:transparent;text-align:left}
+    .chat-item:hover{background:#ffffff08;color:#eee5f4}
+    .chat-item.active{border-color:#80619a55;background:#a77ac219;color:#f0e5f7}
+    .chat-item-title{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:10px;font-weight:600}
+    .chat-item-sub{display:block;margin-top:3px;color:#847a8e;font-size:9px}
+    .chat-delete{flex:0 0 25px;width:25px;height:28px;border:0;border-radius:7px;color:#776c82;background:transparent;font-size:15px;opacity:0}
+    .chat-list-item:hover .chat-delete,.chat-delete:focus-visible{opacity:1}
+    .chat-delete:hover{color:#ffadba;background:#ff9baa12}
     .side-intro { margin: 62px 7px 0; }
     .eyebrow { color: #a68bbd; font-size: 9px; letter-spacing: 1.8px; font-weight: 750; }
     .side-intro h2 { max-width: 190px; margin: 13px 0 9px; font-size: 21px; line-height: 1.25; font-weight: 620; letter-spacing: -.55px; }
@@ -83,6 +96,10 @@
       border: 1px solid var(--line); border-radius: 10px; color: #c7bdce; background: #ffffff04; font-size: 10px;
     }
     .live-dot { width: 6px; height: 6px; border-radius: 50%; background: #a9cda9; box-shadow: 0 0 9px #a9cda966; }
+    .auth-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;max-width:170px;padding:0 11px;border:1px solid #76608b;border-radius:10px;color:#eadcf2;background:#a77ac216;font-size:10px;font-weight:650;white-space:nowrap;transition:.18s ease}
+    .auth-btn:hover{background:#a77ac22b;border-color:#a887c2}
+    .auth-btn svg{flex:0 0 auto}
+    .mobile-history-btn{display:none}
     .action-btn, .settings-btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 8px;
       min-height: 36px; border: 1px solid var(--line); border-radius: 10px; color: #ddd3e5; background: #ffffff05;
@@ -179,6 +196,14 @@
     .primary:hover { filter: brightness(1.07); }
     .secondary { color: #d4cadd; background: #ffffff05; }
     .secondary:hover { background: #ffffff0d; border-color: #665374; }
+    .history-dialog{display:flex;flex-direction:column;gap:12px;height:min(78dvh,650px)}
+    .history-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .history-dialog-head h2{margin:0}
+    .mobile-chat-list{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:6px}
+    .mobile-chat-list .chat-item{padding:12px;background:#ffffff05;border-color:#ffffff0c}
+    .mobile-chat-list .chat-delete{opacity:1}
+    .history-new-chat{width:100%;min-height:42px;border:1px solid #81639b;border-radius:11px;color:#ebddf4;background:#a77ac21b;font-size:12px;font-weight:650}
+    .history-new-chat:hover{background:#a77ac233}
     .age { z-index: 30; }
     .age .dialog { text-align: center; padding: 29px; }
     .age .dialog-mark { width: 52px; height: 52px; margin: 0 auto 17px; border-radius: 17px; font-size: 15px; font-weight: 800; }
@@ -200,6 +225,10 @@
       .top-title { font-size: 15px; }
       .content { padding: 0 14px; }
       .local-chip { display: none; }
+      .auth-btn{width:37px;min-width:37px;max-width:37px;padding:0}
+      .auth-btn .auth-label{display:none}
+      .mobile-history-btn{display:inline-flex}
+      .model-chip{padding:0 8px;font-size:9px}
       .action-btn { width: 37px; min-width: 37px; padding: 0; font-size: 0; }
       .action-btn svg { width: 17px; }
       .chat-area { padding-top: 10px; }
@@ -237,10 +266,10 @@
       </div>
 
       <div class="side-rule"></div>
-      <div class="side-label">СЕЙЧАС</div>
-      <div class="space-item">
-        <span class="space-icon">✦</span>
-        <span>Личный диалог</span>
+      <div class="side-label">МОИ ДИАЛОГИ</div>
+      <button class="side-new-chat" id="sidebarNewChat" type="button"><span>＋</span> Новый диалог</button>
+      <div class="chat-list" id="desktopChatList" aria-label="Сохранённые диалоги">
+        <div class="chat-list-empty">Войди через NettleGroup Verify, чтобы сохранять переписки в аккаунте.</div>
       </div>
 
       <div class="side-spacer"></div>
@@ -261,7 +290,12 @@
           <div class="top-title">Диалог</div>
         </div>
         <div class="top-actions">
-          <div class="local-chip">
+          <button class="auth-btn" id="authButton" type="button" title="Войти через NettleGroup Verify">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="3.5" stroke="currentColor" stroke-width="1.5"/><path d="M5 20c.5-3.4 3.1-5.3 7-5.3s6.5 1.9 7 5.3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <span class="auth-label">Войти</span>
+          </button>
+          <button class="settings-btn mobile-history-btn" id="mobileHistoryButton" type="button" title="Мои диалоги" aria-label="Мои диалоги">☰</button>
+          <div class="local-chip" id="storageLabel">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="1.5"/></svg>
             Локальная история
           </div>
@@ -304,7 +338,7 @@
           </form>
           <div class="composer-caption">
             <span>Enter — отправить · Shift + Enter — новая строка</span>
-            <span>Твои сообщения остаются твоими</span>
+            <span id="historyCaption">Войди через Verify, чтобы хранить чаты в аккаунте</span>
           </div>
           <div class="status" id="status" role="status"></div>
         </section>
@@ -332,6 +366,13 @@
     </div>
   </div>
 
+  <div class="shade" id="mobileHistoryShade" role="dialog" aria-modal="true" aria-labelledby="mobileHistoryTitle">
+    <div class="dialog history-dialog">
+      <div class="history-dialog-head"><h2 id="mobileHistoryTitle">Мои диалоги</h2><button class="secondary" id="closeMobileHistory" type="button">Закрыть</button></div>
+      <button class="history-new-chat" id="mobileNewChat" type="button">＋ Новый диалог</button>
+      <div class="mobile-chat-list" id="mobileChatList"></div>
+    </div>
+  </div>
   <div class="shade age" id="ageShade" role="dialog" aria-modal="true" aria-labelledby="ageTitle">
     <div class="dialog">
       <div class="dialog-mark">18+</div>
