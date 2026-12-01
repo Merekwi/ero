@@ -738,6 +738,7 @@
         return;
       }
       if (!text || isSending) return;
+
       history.push({ role: "user", content: text });
       saveHistory();
       render();
@@ -745,6 +746,8 @@
       input.style.height = "auto";
       showStatus("");
       setBusy(true);
+
+      if (currentUser) await saveCloudMessage("user", text);
 
       const row = document.createElement("div");
       row.className = "message assistant";
@@ -787,9 +790,9 @@
         });
         history.push({ role: "assistant", content: answer });
         saveHistory();
+        if (currentUser) await saveCloudMessage("assistant", answer);
       } catch (error) {
         row.remove();
-        history.pop();
         saveHistory();
         render();
         const message = (error && error.message) || "Неизвестная ошибка";
@@ -838,13 +841,39 @@
       document.getElementById("apiKey").value = "";
       showStatus("API-ключ удалён из этого браузера.");
     });
-    document.getElementById("clearButton").addEventListener("click", function () {
-      if (!history.length || confirm("Удалить всю переписку из этого браузера?")) {
-        history = [];
-        saveHistory();
-        render();
-        showStatus("Переписка очищена.");
+    document.getElementById("clearButton").addEventListener("click", startNewChat);
+    document.getElementById("sidebarNewChat").addEventListener("click", startNewChat);
+    document.getElementById("mobileNewChat").addEventListener("click", startNewChat);
+    document.getElementById("authButton").addEventListener("click", function() {
+      if (!currentUser) {
+        startVerifyLogin();
+        return;
       }
+      if (confirm("Выйти из аккаунта ERO? Сохранённые диалоги останутся в облаке.")) {
+        authToken = "";
+        currentUser = null;
+        cloudChats = [];
+        activeChatId = null;
+        history = [];
+        localStorage.removeItem(SESSION_STORAGE);
+        localStorage.removeItem(CHAT_STORAGE);
+        updateAccountUI();
+        renderChatList();
+        render();
+        showStatus("Ты вышел из аккаунта. Сохранённые диалоги никуда не исчезли.");
+      }
+    });
+    document.getElementById("mobileHistoryButton").addEventListener("click", function() {
+      renderChatList();
+      mobileHistoryShade.classList.add("open");
+    });
+    document.getElementById("closeMobileHistory").addEventListener("click", function() {
+      mobileHistoryShade.classList.remove("open");
+    });
+    document.getElementById("desktopChatList").addEventListener("click", handleChatListClick);
+    document.getElementById("mobileChatList").addEventListener("click", handleChatListClick);
+    mobileHistoryShade.addEventListener("click", function(event) {
+      if (event.target === mobileHistoryShade) mobileHistoryShade.classList.remove("open");
     });
     document.getElementById("confirmAge").addEventListener("click", function () {
       localStorage.setItem(AGE_STORAGE, "yes");
@@ -856,6 +885,9 @@
 
     render();
     updateModelLabel();
+    updateAccountUI();
+    renderChatList();
+    initializeAccount();
     if (localStorage.getItem(AGE_STORAGE) !== "yes") ageShade.classList.add("open");
     if (!localStorage.getItem(KEY_STORAGE)) showStatus("Нажми ⚙ и добавь свой API-ключ Kyrune.");
   </script>
