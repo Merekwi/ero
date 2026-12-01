@@ -979,7 +979,7 @@
       if (!Array.isArray(images) || !images.length) return "";
       const content = [{
         type: "text",
-        text: question || "Подробно опиши изображение, чтобы другой текстовый ИИ мог продолжить разговор с пользователем."
+        text: (question || "Подробно опиши изображение, чтобы другой текстовый ИИ мог продолжить разговор с пользователем.").slice(0, 1000)
       }];
       images.slice(0, 2).forEach(function(src) {
         content.push({ type: "image_url", image_url: { url: src } });
@@ -1015,6 +1015,10 @@
           ? result.map(function(part) { return part && (part.text || part.content) || ""; }).join("\n").trim()
           : "";
       if (!description) throw new Error("Qwen Vision не вернул описание фотографии.");
+      const lowerDescription = description.toLowerCase();
+      if (lowerDescription.includes("this model rejected the request") || lowerDescription.includes("lower the context size") || lowerDescription.includes("context size or response length")) {
+        throw new Error("Qwen Vision отклонил изображение по лимиту контекста. Попробуй более маленькое фото.");
+      }
       return description.slice(0, 6000);
     }
     function renderAttachmentPreview() {
