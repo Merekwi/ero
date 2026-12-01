@@ -135,7 +135,7 @@
       <label class="field-label" for="apiKey">API-ключ Kyrune</label>
       <input class="field" id="apiKey" type="password" placeholder="kammii-..." autocomplete="off">
       <label class="field-label" for="modelInput">Модель</label>
-      <input class="field" id="modelInput" class="field" value="kyrune-mini-1.0-free" autocomplete="off">
+      <input class="field" id="modelInput" value="kyrune-mini-1.0-free" autocomplete="off">
       <div class="note">Бесплатная модель: до 100 запросов в сутки на бесплатном аккаунте. Не вставляй ключ в публичный GitHub-файл. Любой, кто получит доступ к твоему браузеру, сможет посмотреть его в настройках сайта.</div>
       <div class="dialog-actions">
         <button class="secondary" id="forgetKey" type="button">Удалить ключ</button>
@@ -221,7 +221,8 @@
     function closeSettings() { settingsShade.classList.remove("open"); }
 
     async function readStream(response, onText) {
-      if (!response.body || !response.body.getReader) {
+      const contentType = response.headers.get("content-type") || "";
+      if (!contentType.includes("text/event-stream") || !response.body || !response.body.getReader) {
         const data = await response.json();
         const value = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
         if (typeof value !== "string") throw new Error("Сервер вернул пустой ответ.");
@@ -290,7 +291,8 @@
           method: "POST",
           headers: {
             "Authorization": "Bearer " + key,
-            "Content-Type": "application/json"
+            "Content-Type": "application/json",
+            "Accept": "text/event-stream, application/json"
           },
           body: JSON.stringify({
             model: model,
@@ -321,6 +323,7 @@
         row.remove();
         history.pop();
         saveHistory();
+        render();
         const message = (error && error.message) || "Неизвестная ошибка";
         if (message === "Failed to fetch" || message.includes("NetworkError")) {
           showStatus("Браузер не смог обратиться к API. Возможно, Kyrune не разрешает запросы с GitHub Pages (CORS). Для такого случая понадобится небольшой серверный прокси; сам GitHub Pages его не запускает.", true);
