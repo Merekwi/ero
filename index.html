@@ -901,8 +901,8 @@
         URL.revokeObjectURL(objectUrl);
       }
 
-      let scale = Math.min(1, 1800 / Math.max(image.naturalWidth, image.naturalHeight));
-      let quality = 0.88;
+      let scale = Math.min(1, 1400 / Math.max(image.naturalWidth, image.naturalHeight));
+      let quality = 0.82;
       let blob = null;
       for (let attempt = 0; attempt < 7; attempt++) {
         const canvas = document.createElement("canvas");
@@ -914,11 +914,11 @@
         context.fillRect(0, 0, canvas.width, canvas.height);
         context.drawImage(image, 0, 0, canvas.width, canvas.height);
         blob = await new Promise(function(resolve) { canvas.toBlob(resolve, "image/jpeg", quality); });
-        if (blob && blob.size <= 700 * 1024) break;
-        scale *= 0.84;
-        quality = Math.max(0.62, quality - 0.045);
+        if (blob && blob.size <= 450 * 1024) break;
+        scale *= 0.82;
+        quality = Math.max(0.58, quality - 0.055);
       }
-      if (!blob || blob.size > 700 * 1024) throw new Error("Не удалось уменьшить фото до 700 КБ. Выбери изображение поменьше.");
+      if (!blob || blob.size > 450 * 1024) throw new Error("Не удалось уменьшить фото до 450 КБ. Выбери изображение поменьше.");
       return await new Promise(function(resolve, reject) {
         const reader = new FileReader();
         reader.onload = function() { resolve(String(reader.result)); };
@@ -1114,12 +1114,35 @@
       let answer = "";
 
       try {
-        const recent = history.slice(-32).map(function(m) {
-          return { role: m.role, content: toApiContent(m.content) };
-        });
-        const hasVisionContext = recent.some(function(message) {
-          return Array.isArray(message.content) && message.content.some(function(part) { return part.type === "image_url"; });
-        });
+        const lastImageIndex = history.reduce(function(found, item, index) {
+          return decodeStoredMessage(item.content).images.length ? index : found;
+        }, -1);
+        const hasVisionContext = lastImageIndex >= Math.max(0, history.length - 8);
+        let recent;
+        if (hasVisionContext) {
+          const beforeImage = history.slice(Math.max(0, lastImageIndex - 3), lastImageIndex);
+          const afterImage = history.slice(lastImageIndex + 1).slice(-4);
+          const visionWindow = beforeImage.concat([history[lastImageIndex]], afterImage);
+          let remainingChars = 5200;
+          recent = visionWindow.map(function(item, index) {
+            const parsed = decodeStoredMessage(item.content);
+            const isImageMessage = index === beforeImage.length;
+            let text = parsed.text || "";
+            if (text.length > 1400) text = text.slice(-1400);
+            if (text.length > remainingChars) text = text.slice(-Math.max(0, remainingChars));
+            remainingChars = Math.max(0, remainingChars - text.length);
+            const content = isImageMessage
+              ? toApiContent(encodeStoredMessage(text, parsed.images))
+              : text;
+            return { role: item.role, content: content };
+          }).filter(function(message) {
+            return typeof message.content === "string" ? message.content.length > 0 : true;
+          });
+        } else {
+          recent = history.slice(-32).map(function(m) {
+            return { role: m.role, content: toApiContent(m.content) };
+          });
+        }
         const requestModel = hasVisionContext ? "glm-4.6v" : savedModel;
         const requestUrl = hasVisionContext || requestModel === "glm-4.6v" ? API_VISION_URL : API_URL;
         const response = await fetch(requestUrl, {
@@ -1132,6 +1155,7 @@
           body: JSON.stringify({
             model: requestModel,
             messages: [{ role: "system", content: SYSTEM_PROMPT }].concat(recent),
+            max_tokens: hasVisionContext ? 768 : 2048,
             stream: true
           })
         });
