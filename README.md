@@ -1,27 +1,62 @@
-# ero — простой ИИ-чат
+# ERO — личный ИИ-чат
 
-Статический сайт для GitHub Pages. Без Node.js, сервера приложения, регистрации или базы данных.
+Статический сайт для GitHub Pages, без Node.js на фронтенде и без регистрации для обычного общения.
 
-## Подключение
-1. Открой сайт и нажми ⚙.
-2. Вставь личный Kyrune API key.
-3. Оставь модель `kyrune-mini-1.0-free` и нажми «Сохранить».
-4. Начни переписку.
+## Возможности
 
-API endpoint: `https://kyrune.com/api/v1/chat/completions`
+- Чат с бесплатной моделью Kyrune Mini через OpenAI-compatible API.
+- История без входа хранится локально в браузере.
+- Необязательный вход через NettleGroup Verify (@Verify_NettleBOT).
+- После входа переписки синхронизируются через Neon PostgreSQL и доступны на других устройствах.
+- Список диалогов, создание нового диалога, открытие и удаление сохранённых чатов.
 
-Ключ сохраняется в localStorage только в текущем браузере. История переписки тоже хранится локально.
+## Запуск
 
-## Важно о GitHub Secrets
-GitHub Pages — статический хостинг. HTML/JavaScript сайта не может читать GitHub Actions Secrets. Не добавляй Kyrune API key в публичный файл и не пытайся встроить его в собранный JavaScript: такой ключ станет виден всем посетителям. Поэтому для текущей версии ключ вводится в настройках сайта и хранится в браузере.
+Сайт: https://merekwi.github.io/ero/
 
-Если браузер выдаёт CORS / Failed to fetch, значит API не разрешает прямые запросы с домена GitHub Pages. Для решения понадобится отдельный serverless proxy (например, Cloudflare Worker); сам GitHub Pages его не запускает.
+Для общения без аккаунта введи свой Kyrune API key в настройках ⚙. Ключ остаётся в локальном хранилище браузера.
 
-## Публикация через GitHub Pages
-1. В репозитории открой **Settings → Pages**.
-2. В **Build and deployment** выбери **Deploy from a branch**.
-3. Выбери ветку **main** и папку **/(root)**, затем нажми **Save**.
-4. После публикации сайт будет доступен по адресу `https://merekwi.github.io/ero/`.
+Чтобы включить облачное сохранение, нажми «Войти» и подтверди Telegram через NettleGroup Verify.
 
-## Бесплатный тариф Kyrune
-В документации Kyrune для модели `kyrune-mini-1.0-free` указано 100 запросов в сутки на бесплатном аккаунте. Лимиты и доступность определяет сам провайдер: https://kyrune.com/docs
+## Архитектура
+
+- Frontend: обычные HTML/CSS/JavaScript, GitHub Pages.
+- Login page: https://www.nettlegroup.space/ero-login.html
+- Identity: Telegram Login Widget от @Verify_NettleBOT; сервер проверяет подпись Telegram, не доверяя данным из браузера.
+- API: Neon Function `eroapi` в проекте `ai-telegram-assistant`.
+- Database: таблицы `ero_users`, `ero_chats`, `ero_messages` в Neon PostgreSQL.
+- Session: подписанный сервером bearer token, срок действия 30 дней; хранится в браузере.
+- CORS: разрешены только `https://merekwi.github.io` и `https://www.nettlegroup.space`.
+
+## Развёртывание API
+
+API исходники и workflow расположены в репозитории [Merekwi/nettlegroup](https://github.com/Merekwi/nettlegroup):
+
+- `ero-function/` — Neon Function.
+- `.github/workflows/deploy-ero-api.yml` — автоматическое развёртывание при изменениях API.
+
+Workflow использует уже настроенные секреты репозитория Nettle Group:
+
+- `NEON_API_KEY`
+- `TELEGRAM_BOT_TOKEN` (передаётся функции как `NETTLE_VERIFY_BOT_TOKEN`)
+- `SESSION_SECRET` (передаётся функции как `ERO_SESSION_SECRET`)
+
+Ни один из этих секретов не находится в публичном frontend. Не добавляй токены или database URL в HTML, JavaScript или коммиты.
+
+## API routes
+
+- `POST /api/ero/auth/telegram` — проверка Telegram Login Widget и создание сессии.
+- `GET /api/ero/me` — профиль текущего аккаунта.
+- `GET/POST /api/ero/chats` — список и создание диалогов.
+- `GET/POST /api/ero/chats/:id/messages` — загрузка и сохранение сообщений.
+- `DELETE /api/ero/chats/:id` — удаление своего диалога.
+
+Каждый запрос к данным проверяет подписанную сессию; все SQL-запросы параметризованы, а операции над чатом ограничены его владельцем.
+
+## Приватность и ограничения
+
+- Без входа переписка существует только в текущем браузере.
+- После входа сообщения хранятся в облачной базе Neon и привязаны к Telegram ID.
+- При входе можно перенести локальную переписку в аккаунт.
+- API-ключ Kyrune не синхронизируется с аккаунтом и должен быть отдельно настроен на каждом устройстве.
+- GitHub Pages не является backend; серверная часть размещается в Neon Function.
