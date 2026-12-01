@@ -581,6 +581,7 @@
   <script>
     const API_URL = "https://kyrune.com/api/v1/chat/completions";
     const API_VISION_URL = "https://kyrune.red/api/v1/chat/completions";
+    const VISION_MODEL = "qwen-3.5-27b-raw";
     const IMAGE_MESSAGE_PREFIX = "ERO_IMAGE_V1:";
     const ERO_API_BASE = "https://br-divine-mud-bg4yk8bu-eroapi.compute.c-9.eu-central-1.aws.neon.tech";
     const SESSION_STORAGE = "ero_verify_session";
@@ -590,7 +591,7 @@
     const CHAT_STORAGE = "ero_chat_history";
     const AGE_STORAGE = "ero_age_confirmed";
     const SYSTEM_PROMPT = "Ты естественный, внимательный собеседник для совершеннолетней аудитории. Участвуй в творческих и романтических ролевых сценариях только между вымышленными совершеннолетними персонажами. Не изображай несовершеннолетних в сексуальном контексте и не создавай интимный контент с реальными людьми без их согласия. Отвечай на языке пользователя, сохраняй контекст и характер.";
-    const VISION_SYSTEM_PROMPT = "Ты помощник по анализу изображений. Внимательно опиши только то, что действительно видно на фото. Прочитай различимый текст, назови объекты и детали. Не додумывай невидимые факты. Отвечай кратко и на языке пользователя.";
+    const VISION_SYSTEM_PROMPT = "Ты отдельный модуль анализа изображений. Преобразуй фото в точное, полезное текстовое описание на русском. Укажи видимые объекты, людей только по внешним признакам без идентификации, обстановку, действия и читаемый текст. Не делай предположений о невидимом. Верни только описание, без вступления.";
 
     const chat = document.getElementById("chat");
     const composer = document.getElementById("composer");
@@ -902,8 +903,8 @@
         URL.revokeObjectURL(objectUrl);
       }
 
-      let scale = Math.min(1, 640 / Math.max(image.naturalWidth, image.naturalHeight));
-      let quality = 0.76;
+      let scale = Math.min(1, 512 / Math.max(image.naturalWidth, image.naturalHeight));
+      let quality = 0.72;
       let blob = null;
       for (let attempt = 0; attempt < 7; attempt++) {
         const canvas = document.createElement("canvas");
@@ -915,11 +916,11 @@
         context.fillRect(0, 0, canvas.width, canvas.height);
         context.drawImage(image, 0, 0, canvas.width, canvas.height);
         blob = await new Promise(function(resolve) { canvas.toBlob(resolve, "image/jpeg", quality); });
-        if (blob && blob.size <= 180 * 1024) break;
-        scale *= 0.78;
-        quality = Math.max(0.52, quality - 0.07);
+        if (blob && blob.size <= 110 * 1024) break;
+        scale *= 0.76;
+        quality = Math.max(0.48, quality - 0.07);
       }
-      if (!blob || blob.size > 180 * 1024) throw new Error("Не удалось уменьшить фото до 180 КБ. Выбери изображение поменьше.");
+      if (!blob || blob.size > 110 * 1024) throw new Error("Не удалось уменьшить фото до 110 КБ. Выбери изображение поменьше.");
       return await new Promise(function(resolve, reject) {
         const reader = new FileReader();
         reader.onload = function() { resolve(String(reader.result)); };
@@ -943,30 +944,78 @@
     }
     function decodeStoredMessage(value) {
       if (typeof value !== "string" || !value.startsWith(IMAGE_MESSAGE_PREFIX)) {
-        return { text: String(value == null ? "" : value), images: [] };
+        return { text: String(value == null ? "" : value), images: [], imageDescription: "" };
       }
       try {
         const parsed = JSON.parse(value.slice(IMAGE_MESSAGE_PREFIX.length));
         const images = Array.isArray(parsed.images)
           ? parsed.images.filter(function(src) { return typeof src === "string" && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(src); }).slice(0, 2)
           : [];
-        return { text: typeof parsed.text === "string" ? parsed.text : "", images: images };
+        return {
+          text: typeof parsed.text === "string" ? parsed.text : "",
+          images: images,
+          imageDescription: typeof parsed.imageDescription === "string" ? parsed.imageDescription.slice(0, 6000) : ""
+        };
       } catch (_) {
-        return { text: "[Не удалось прочитать прикреплённое изображение]", images: [] };
+        return { text: "[Не удалось прочитать прикреплённое изображение]", images: [], imageDescription: "" };
       }
     }
-    function encodeStoredMessage(text, images) {
-      return IMAGE_MESSAGE_PREFIX + JSON.stringify({ text: String(text || ""), images: images.slice(0, 2) });
+    function encodeStoredMessage(text, images, imageDescription) {
+      return IMAGE_MESSAGE_PREFIX + JSON.stringify({
+        text: String(text || ""),
+        images: images.slice(0, 2),
+        imageDescription: String(imageDescription || "").slice(0, 6000)
+      });
     }
     function toApiContent(value) {
       const parsed = decodeStoredMessage(value);
       if (!parsed.images.length) return parsed.text;
-      const parts = [];
-      if (parsed.text) parts.push({ type: "text", text: parsed.text });
-      parsed.images.forEach(function(src) {
-        parts.push({ type: "image_url", image_url: { url: src } });
+      const caption = parsed.imageDescription
+        ? "Описание прикреплённого изображения: " + parsed.imageDescription
+        : "Пользователь прикрепил изображение, но его описание пока недоступно.";
+      return [parsed.text, caption].filter(Boolean).join("\n\n");
+    }
+    async function analyzeImages(key, images, question) {
+      if (!Array.isArray(images) || !images.length) return "";
+      const content = [{
+        type: "text",
+        text: question || "Подробно опиши изображение, чтобы другой текстовый ИИ мог продолжить разговор с пользователем."
+      }];
+      images.slice(0, 2).forEach(function(src) {
+        content.push({ type: "image_url", image_url: { url: src } });
       });
-      return parts;
+      const response = await fetch(API_VISION_URL, {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + key,
+          "Content-Type": "application/json",
+          "Accept": "application/json"
+        },
+        body: JSON.stringify({
+          model: VISION_MODEL,
+          messages: [
+            { role: "system", content: VISION_SYSTEM_PROMPT },
+            { role: "user", content: content }
+          ],
+          max_tokens: 384,
+          stream: false
+        })
+      });
+      const data = await response.json().catch(function() { return {}; });
+      if (!response.ok) {
+        const detail = data && data.error && (data.error.message || data.error) || data.message;
+        if (response.status === 401) throw new Error("Kyrune не принял API-ключ для Vision-модели.");
+        if (response.status === 403 || response.status === 429) throw new Error("У Qwen Vision закончился дневной лимит или модель временно занята.");
+        throw new Error(typeof detail === "string" ? detail : "Ошибка Qwen Vision: " + response.status);
+      }
+      const result = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+      const description = typeof result === "string"
+        ? result.trim()
+        : Array.isArray(result)
+          ? result.map(function(part) { return part && (part.text || part.content) || ""; }).join("\n").trim()
+          : "";
+      if (!description) throw new Error("Qwen Vision не вернул описание фотографии.");
+      return description.slice(0, 6000);
     }
     function renderAttachmentPreview() {
       const tray = document.getElementById("attachmentPreview");
@@ -1025,11 +1074,11 @@
     }
     function updateModelLabel() {
       const model = localStorage.getItem(MODEL_STORAGE) || "kyrune-mini-1.0-free";
-      const hasVisionContext = pendingImages.length > 0 || history.some(function(item) {
+      const hasImageContext = pendingImages.length > 0 || history.some(function(item) {
         return decodeStoredMessage(item.content).images.length > 0;
       });
-      modelPill.textContent = hasVisionContext || model === "glm-4.6v" || model === "glm-4.6v-raw"
-        ? "GLM-4.6V · Vision"
+      modelPill.textContent = hasImageContext
+        ? "Qwen Vision → Kyrune Mini"
         : model.includes("free") ? "Kyrune Mini · free" : model;
     }
     function openSettings() {
@@ -1093,8 +1142,9 @@
       }
       if ((!text && !images.length) || isSending) return;
 
-      const messageText = text || (images.length > 1 ? "Проанализируй эти изображения." : "Проанализируй это изображение.");
-      const storedContent = images.length ? encodeStoredMessage(messageText, images) : text;
+      const messageText = text || (images.length > 1 ? "Посмотри, что изображено на этих фотографиях." : "Посмотри, что изображено на фотографии.");
+      let storedContent = images.length ? encodeStoredMessage(messageText, images, "") : text;
+      const userMessageIndex = history.length;
       history.push({ role: "user", content: storedContent });
       saveHistory();
       render();
@@ -1102,10 +1152,7 @@
       input.style.height = "auto";
       pendingImages = [];
       renderAttachmentPreview();
-      showStatus(images.length ? "Фото отправлены на анализ через GLM-4.6V." : "");
       setBusy(true);
-
-      if (currentUser) await saveCloudMessage("user", storedContent);
 
       const row = document.createElement("div");
       row.className = "message assistant";
@@ -1115,30 +1162,24 @@
       let answer = "";
 
       try {
-        const lastImageIndex = history.reduce(function(found, item, index) {
-          return decodeStoredMessage(item.content).images.length ? index : found;
-        }, -1);
-        const hasVisionContext = lastImageIndex >= 0 && lastImageIndex >= Math.max(0, history.length - 10);
-        let recent;
-        if (hasVisionContext) {
-          const imageMessage = history[lastImageIndex];
-          const imagePayload = decodeStoredMessage(imageMessage.content);
-          const afterImage = history.slice(lastImageIndex + 1).slice(-2).map(function(item) {
-            const text = decodeStoredMessage(item.content).text;
-            return { role: item.role, content: text.slice(-350) };
-          }).filter(function(item) { return item.content.length > 0; });
-          recent = [{
-            role: "user",
-            content: toApiContent(encodeStoredMessage((imagePayload.text || "Проанализируй изображение.").slice(0, 500), imagePayload.images))
-          }].concat(afterImage);
-        } else {
-          recent = history.slice(-32).map(function(m) {
-            return { role: m.role, content: toApiContent(m.content) };
-          });
+        if (images.length) {
+          showStatus("Qwen Vision отдельно изучает фотографию…");
+          bubble.textContent = "Сначала изучу фотографию, затем продолжу наш разговор.";
+          const imageDescription = await analyzeImages(key, images, messageText);
+          storedContent = encodeStoredMessage(messageText, images, imageDescription);
+          history[userMessageIndex].content = storedContent;
+          saveHistory();
+          render();
+          if (currentUser) await saveCloudMessage("user", storedContent);
+          showStatus("Фото распознано. Передаю описание основному собеседнику…");
+        } else if (currentUser) {
+          await saveCloudMessage("user", storedContent);
         }
-        const requestModel = hasVisionContext ? "glm-4.6v-raw" : savedModel;
-        const requestUrl = hasVisionContext || requestModel === "glm-4.6v" ? API_VISION_URL : API_URL;
-        const response = await fetch(requestUrl, {
+
+        const recent = history.slice(-32).map(function(item) {
+          return { role: item.role, content: toApiContent(item.content) };
+        });
+        const response = await fetch(API_URL, {
           method: "POST",
           headers: {
             "Authorization": "Bearer " + key,
@@ -1146,9 +1187,8 @@
             "Accept": "text/event-stream, application/json"
           },
           body: JSON.stringify({
-            model: requestModel,
-            messages: [{ role: "system", content: hasVisionContext ? VISION_SYSTEM_PROMPT : SYSTEM_PROMPT }].concat(recent),
-            ...(hasVisionContext ? { max_tokens: 256 } : {}),
+            model: savedModel,
+            messages: [{ role: "system", content: SYSTEM_PROMPT }].concat(recent),
             stream: true
           })
         });
@@ -1160,11 +1200,11 @@
             detail = (data.error && data.error.message) || data.message || detail;
           } catch (_) {}
           if (response.status === 401) detail = "Ключ не принят. Проверь API-ключ в настройках Kyrune.";
-          if (response.status === 429 || response.status === 403) detail = "Достигнут лимит запросов или модель временно занята. Проверь лимит GLM-4.6V в аккаунте Kyrune и попробуй позже.";
-          if (hasVisionContext && response.status === 404) detail = "Kyrune не нашёл модель GLM-4.6V. Проверь доступность модели в своём аккаунте.";
+          if (response.status === 429 || response.status === 403) detail = "У основной модели закончился дневной лимит или она временно занята.";
           throw new Error(detail);
         }
 
+        bubble.textContent = "";
         await readStream(response, function(piece) {
           answer += piece;
           bubble.textContent = answer;
@@ -1182,9 +1222,7 @@
         render();
         const message = (error && error.message) || "Неизвестная ошибка";
         if (message === "Failed to fetch" || message.includes("NetworkError")) {
-          showStatus("Браузер не смог обратиться к Kyrune. Проверь соединение или CORS для API.", true);
-        } else if (message.toLowerCase().includes("lower the context size") || message.toLowerCase().includes("context size or response length")) {
-          showStatus("GLM-4.6V всё ещё считает запрос слишком большим. Отправь одно фото в новом диалоге или сократи подпись к нему.", true);
+          showStatus("Не удалось связаться с API Kyrune. Проверь соединение и настройки доступа.", true);
         } else {
           showStatus(message, true);
         }
