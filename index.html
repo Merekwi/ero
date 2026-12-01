@@ -1028,7 +1028,7 @@
       const hasVisionContext = pendingImages.length > 0 || history.some(function(item) {
         return decodeStoredMessage(item.content).images.length > 0;
       });
-      modelPill.textContent = hasVisionContext || model === "glm-4.6v"
+      modelPill.textContent = hasVisionContext || model === "glm-4.6v" || model === "glm-4.6v-raw"
         ? "GLM-4.6V · Vision"
         : model.includes("free") ? "Kyrune Mini · free" : model;
     }
@@ -1136,7 +1136,7 @@
             return { role: m.role, content: toApiContent(m.content) };
           });
         }
-        const requestModel = hasVisionContext ? "glm-4.6v" : savedModel;
+        const requestModel = hasVisionContext ? "glm-4.6v-raw" : savedModel;
         const requestUrl = hasVisionContext || requestModel === "glm-4.6v" ? API_VISION_URL : API_URL;
         const response = await fetch(requestUrl, {
           method: "POST",
