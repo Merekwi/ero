@@ -1169,7 +1169,6 @@
           storedContent = encodeStoredMessage(messageText, images, imageDescription);
           history[userMessageIndex].content = storedContent;
           saveHistory();
-          render();
           if (currentUser) await saveCloudMessage("user", storedContent);
           showStatus("Фото распознано. Передаю описание основному собеседнику…");
         } else if (currentUser) {
