@@ -408,6 +408,38 @@
     }
 
 
+
+    /* First-run API onboarding */
+    .setup-guide-shade{z-index:24}
+    .setup-guide-dialog{width:min(100%,590px);max-height:min(88dvh,790px);padding:27px}
+    .setup-guide-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:9px}
+    .setup-guide-kicker{margin:0 0 8px;color:#c5a5e5;font-size:9px;font-weight:750;letter-spacing:1.55px}
+    .setup-guide-dialog h2{margin:0;font-size:24px;letter-spacing:-.7px}
+    .setup-guide-copy{max-width:490px;margin:10px 0 20px!important;font-size:13px!important}
+    .setup-guide-close{width:31px;height:31px;flex:0 0 31px;border:1px solid #45434b;border-radius:9px;color:#c9c4ce;background:#ffffff06;font-size:19px;line-height:1}
+    .setup-guide-close:hover{background:#ffffff10;color:#fff}
+    .setup-guide-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:18px 0}
+    .setup-guide-step{min-width:0;padding:14px 13px;border:1px solid #3c3942;border-radius:13px;background:#ffffff04}
+    .setup-guide-number{width:25px;height:25px;display:grid;place-items:center;margin-bottom:11px;border:1px solid #8e73a455;border-radius:8px;color:#e3cef5;background:#a987d01a;font-size:11px;font-weight:750}
+    .setup-guide-step strong{display:block;margin-bottom:5px;color:#eee9f2;font-size:12px}
+    .setup-guide-step span{display:block;color:#a49eaa;font-size:10px;line-height:1.6}
+    .setup-guide-note{margin:14px 0 19px;padding:12px 13px;border:1px solid #8b70a033;border-radius:11px;color:#c4b8ce;background:#a987d00c;font-size:10px;line-height:1.65}
+    .setup-guide-note strong{color:#eadcf5}
+    .setup-guide-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+    .setup-guide-actions .primary,.setup-guide-actions .secondary{min-height:43px;display:inline-flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;font-size:11px}
+    .setup-guide-footer{display:flex;justify-content:center;margin-top:12px}
+    .setup-guide-later{border:0;padding:7px 12px;color:#96909c;background:transparent;font-size:10px}
+    .setup-guide-later:hover{color:#e4dbea}
+    @media(max-width:600px){
+      .setup-guide-dialog{padding:21px}
+      .setup-guide-dialog h2{font-size:21px}
+      .setup-guide-steps{grid-template-columns:1fr;gap:7px;margin:14px 0}
+      .setup-guide-step{display:grid;grid-template-columns:27px minmax(0,1fr);column-gap:10px;align-items:start;padding:10px 11px}
+      .setup-guide-number{grid-row:span 2;margin:1px 0 0}
+      .setup-guide-step strong{margin:0 0 2px}
+      .setup-guide-actions{grid-template-columns:1fr}
+    }
+
     /* Photo attachments and Vision messages */
     .attachment-preview{max-width:850px;margin:0 auto 9px;display:flex;flex-wrap:wrap;gap:9px}
     .attachment-preview[hidden]{display:none}
@@ -534,6 +566,44 @@
         </section>
       </div>
     </section>
+  </div>
+
+  <div class="shade setup-guide-shade" id="setupGuideShade" role="dialog" aria-modal="true" aria-labelledby="setupGuideTitle">
+    <div class="dialog setup-guide-dialog">
+      <div class="setup-guide-head">
+        <div>
+          <div class="setup-guide-kicker">ПЕРВЫЙ ЗАПУСК ERO</div>
+          <h2 id="setupGuideTitle">Подключим твоего собеседника</h2>
+        </div>
+        <button class="setup-guide-close" id="closeSetupGuide" type="button" aria-label="Закрыть инструкцию">×</button>
+      </div>
+      <p class="setup-guide-copy">Чтобы ERO мог отвечать на сообщения и анализировать фотографии, подключи личный API-ключ Kyrune. Бесплатного аккаунта достаточно, банковская карта для начала не нужна.</p>
+      <div class="setup-guide-steps">
+        <div class="setup-guide-step">
+          <div class="setup-guide-number">1</div>
+          <strong>Открой Kyrune</strong>
+          <span>Перейди на страницу API и войди в аккаунт или зарегистрируйся.</span>
+        </div>
+        <div class="setup-guide-step">
+          <div class="setup-guide-number">2</div>
+          <strong>Создай ключ</strong>
+          <span>В панели API создай новый ключ, назови его, например, ERO, и скопируй.</span>
+        </div>
+        <div class="setup-guide-step">
+          <div class="setup-guide-number">3</div>
+          <strong>Вернись в ERO</strong>
+          <span>Нажми «Ввести ключ», вставь скопированное значение и сохрани настройки.</span>
+        </div>
+      </div>
+      <div class="setup-guide-note"><strong>Один ключ для всего ERO.</strong> Он подходит и для обычного общения через Kyrune Mini, и для анализа изображений через Qwen Vision. Ключ сохранится в этом браузере, поэтому на другом устройстве его нужно будет добавить отдельно. Не передавай его другим людям.</div>
+      <div class="setup-guide-actions">
+        <a class="primary" href="https://kyrune.com/api/?app=janitor" target="_blank" rel="noopener noreferrer">Получить API-ключ ↗</a>
+        <button class="secondary" id="openKeySettings" type="button">Ввести ключ в ERO</button>
+      </div>
+      <div class="setup-guide-footer">
+        <button class="setup-guide-later" id="laterSetupGuide" type="button">Позже, вернуться к чату</button>
+      </div>
+    </div>
   </div>
 
   <div class="shade" id="settingsShade" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
@@ -1085,6 +1155,13 @@
         ? "Qwen Vision → Kyrune Mini"
         : model.includes("free") ? "Kyrune Mini · free" : model;
     }
+    function openSetupGuide() {
+      document.getElementById("setupGuideShade").classList.add("open");
+      document.getElementById("closeSetupGuide").focus();
+    }
+    function closeSetupGuide() {
+      document.getElementById("setupGuideShade").classList.remove("open");
+    }
     function openSettings() {
       document.getElementById("apiKey").value = localStorage.getItem(KEY_STORAGE) || "";
       document.getElementById("modelInput").value = localStorage.getItem(MODEL_STORAGE) || "kyrune-mini-1.0-free";
@@ -1139,12 +1216,12 @@
       const images = (selectedImages || pendingImages).map(function(item) {
         return typeof item === "string" ? item : item.dataUrl;
       }).filter(Boolean).slice(0, 2);
+      if ((!text && !images.length) || isSending) return;
       if (!key) {
-        openSettings();
-        showStatus("Сначала добавь API-ключ Kyrune в настройках.", true);
+        openSetupGuide();
+        showStatus("Для начала общения подключи личный API-ключ Kyrune.", true);
         return;
       }
-      if ((!text && !images.length) || isSending) return;
 
       const messageText = text || (images.length > 1 ? "Посмотри, что изображено на этих фотографиях." : "Посмотри, что изображено на фотографии.");
       let storedContent = images.length ? encodeStoredMessage(messageText, images, "") : text;
@@ -1312,6 +1389,16 @@
       if (button) { input.value = button.dataset.prompt; input.focus(); }
     });
     document.getElementById("chatSearch").addEventListener("input", renderChatList);
+    document.getElementById("closeSetupGuide").addEventListener("click", closeSetupGuide);
+    document.getElementById("laterSetupGuide").addEventListener("click", closeSetupGuide);
+    document.getElementById("openKeySettings").addEventListener("click", function() {
+      closeSetupGuide();
+      openSettings();
+      document.getElementById("apiKey").focus();
+    });
+    document.getElementById("setupGuideShade").addEventListener("click", function(event) {
+      if (event.target.id === "setupGuideShade") closeSetupGuide();
+    });
     document.getElementById("settingsButton").addEventListener("click", openSettings);
     document.getElementById("closeSettings").addEventListener("click", closeSettings);
     document.getElementById("saveSettings").addEventListener("click", function () {
@@ -1322,7 +1409,7 @@
       localStorage.setItem(MODEL_STORAGE, model);
       updateModelLabel();
       closeSettings();
-      showStatus("Ключ сохранён в этом браузере.");
+      showStatus("Ключ сохранён. Теперь отправь сообщение ещё раз.");
     });
     document.getElementById("forgetKey").addEventListener("click", function () {
       localStorage.removeItem(KEY_STORAGE);
@@ -1378,7 +1465,7 @@
     renderChatList();
     initializeAccount();
     if (localStorage.getItem(AGE_STORAGE) !== "yes") ageShade.classList.add("open");
-    if (!localStorage.getItem(KEY_STORAGE)) showStatus("Нажми ⚙ и добавь свой API-ключ Kyrune.");
+    if (!localStorage.getItem(KEY_STORAGE)) showStatus("Чтобы начать общение, отправь сообщение и подключи личный API-ключ Kyrune.");
   </script>
 </body>
 </html>
