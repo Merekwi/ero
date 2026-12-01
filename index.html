@@ -827,7 +827,7 @@
       let html = escapeHTML(source);
       html = html.replace(/\x60([^\x60\n]+)\x60/g, '<code class="inline-code">$1</code>');
       html = html.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
-      html = html.replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1<em>$2</em>');
+            // Single asterisks are literal roleplay-action markers in ERO, not Markdown italics.
       html = html.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
       html = html.replace(/\n/g, "<br>");
       return html.replace(/\u0000CB(\d+)\u0000/g, function(_, index) { return codeBlocks[Number(index)] || ""; });
