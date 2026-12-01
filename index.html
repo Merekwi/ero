@@ -589,7 +589,7 @@
     const MODEL_STORAGE = "ero_kyrune_model";
     const CHAT_STORAGE = "ero_chat_history";
     const AGE_STORAGE = "ero_age_confirmed";
-    const SYSTEM_PROMPT = "Ты естественный, внимательный собеседник для совершеннолетней аудитории. Участвуй в творческих, романтических и взрослых ролевых сценариях только между вымышленными совершеннолетними персонажами. Не изображай несовершеннолетних в сексуальном контексте и не создавай интимный контент с реальными людьми без их согласия. Отвечай на языке пользователя. Сохраняй характер, последовательность и контекст текущей истории. Не начинай каждый ответ с приветствия и не превращай диалог в сухую инструкцию.";
+    const SYSTEM_PROMPT = "Ты естественный, внимательный собеседник для совершеннолетней аудитории. Участвуй в творческих, романтических и взрослых ролевых сценариях только между вымышленными совершеннолетними персонажами. Не изображай несовершеннолетних в сексуальном контексте и не создавай интимный контент с реальными людьми без их согласия. Если пользователь прикрепил изображение, внимательно анализируй его содержимое, описывай видимые детали и текст, не выдумывай то, чего нельзя уверенно различить. Отвечай на языке пользователя. Сохраняй характер, последовательность и контекст текущей истории. Не начинай каждый ответ с приветствия и не превращай диалог в сухую инструкцию.";
 
     const chat = document.getElementById("chat");
     const composer = document.getElementById("composer");
@@ -1092,7 +1092,8 @@
       }
       if ((!text && !images.length) || isSending) return;
 
-      const storedContent = images.length ? encodeStoredMessage(text, images) : text;
+      const messageText = text || (images.length > 1 ? "Проанализируй эти изображения." : "Проанализируй это изображение.");
+      const storedContent = images.length ? encodeStoredMessage(messageText, images) : text;
       history.push({ role: "user", content: storedContent });
       saveHistory();
       render();
@@ -1142,7 +1143,7 @@
             detail = (data.error && data.error.message) || data.message || detail;
           } catch (_) {}
           if (response.status === 401) detail = "Ключ не принят. Проверь API-ключ в настройках Kyrune.";
-          if (response.status === 429 || response.status === 403) detail = "Достигнут лимит или модель занята. На бесплатном тарифе GLM-4.6V доступно 10 запросов в сутки.";
+          if (response.status === 429 || response.status === 403) detail = "Достигнут лимит запросов или модель временно занята. Проверь лимит GLM-4.6V в аккаунте Kyrune и попробуй позже.";
           if (hasVisionContext && response.status === 404) detail = "Kyrune не нашёл модель GLM-4.6V. Проверь доступность модели в своём аккаунте.";
           throw new Error(detail);
         }
