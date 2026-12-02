@@ -1283,7 +1283,7 @@
             ? { "Content-Type": "application/json", "Accept": "application/json" }
             : { "Authorization": "Bearer " + key, "Content-Type": "application/json", "Accept": "text/event-stream, application/json" },
           body: JSON.stringify(useSharedKey
-            ? { deviceId: getPublicDeviceId(), kind: "chat", payload: chatPayload }
+            ? { kind: "chat", payload: chatPayload }
             : chatPayload)
         });
 
