@@ -523,9 +523,7 @@
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
             Новый диалог
           </button>
-          <button class="settings-btn" id="settingsButton" title="Настройки API" aria-label="Настройки API">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z" stroke="currentColor" stroke-width="1.5"/><path d="m19.4 15 .1.1a1.8 1.8 0 1 1-2.5 2.5l-.1-.1a1.8 1.8 0 0 0-3 .8v.2a1.8 1.8 0 1 1-3.6 0v-.2a1.8 1.8 0 0 0-3-.8l-.1.1a1.8 1.8 0 1 1-2.5-2.5l.1-.1a1.8 1.8 0 0 0-.8-3h-.2a1.8 1.8 0 1 1 0-3.6h.2a1.8 1.8 0 0 0 .8-3l-.1-.1a1.8 1.8 0 1 1 2.5-2.5l.1.1a1.8 1.8 0 0 0 3-.8v-.2a1.8 1.8 0 1 1 3.6 0v.2a1.8 1.8 0 0 0 3 .8l.1-.1a1.8 1.8 0 1 1 2.5 2.5l-.1.1a1.8 1.8 0 0 0 .8 3h.2a1.8 1.8 0 1 1 0 3.6h-.2a1.8 1.8 0 0 0-.8 3Z" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
+          <a class="settings-btn" href="./keys.html" title="Добавить ключ в общий пул" aria-label="Поддержать ERO" style="text-decoration:none;font-size:17px">✦</a>
         </div>
       </header>
 
@@ -570,66 +568,6 @@
     </section>
   </div>
 
-  <div class="shade setup-guide-shade" id="setupGuideShade" role="dialog" aria-modal="true" aria-labelledby="setupGuideTitle">
-    <div class="dialog setup-guide-dialog">
-      <div class="setup-guide-head">
-        <div>
-          <div class="setup-guide-kicker">ПЕРВЫЙ ЗАПУСК ERO</div>
-          <h2 id="setupGuideTitle">Подключим твоего собеседника</h2>
-        </div>
-        <button class="setup-guide-close" id="closeSetupGuide" type="button" aria-label="Закрыть инструкцию">×</button>
-      </div>
-      <p class="setup-guide-copy">Чтобы начать общаться, выбери удобный вариант: подключи собственный ключ Kyrune или используй общий ключ ERO без регистрации. У общего доступа есть дневные ограничения.</p>
-      <div class="setup-guide-steps">
-        <div class="setup-guide-step">
-          <div class="setup-guide-number">1</div>
-          <strong>Открой Kyrune</strong>
-          <span>Перейди на страницу API и войди в аккаунт или зарегистрируйся.</span>
-        </div>
-        <div class="setup-guide-step">
-          <div class="setup-guide-number">2</div>
-          <strong>Создай ключ</strong>
-          <span>В панели API создай новый ключ, назови его, например, ERO, и скопируй.</span>
-        </div>
-        <div class="setup-guide-step">
-          <div class="setup-guide-number">3</div>
-          <strong>Вернись в ERO</strong>
-          <span>Нажми «Ввести свой ключ», вставь скопированное значение и сохрани настройки. Либо выбери общий доступ ERO.</span>
-        </div>
-      </div>
-      <div class="setup-guide-note"><strong>Общий доступ ERO.</strong> ERO не вводит собственные дневные квоты на пользователя. Действуют только ограничения тарифного плана Kyrune, к которому привязан общий ключ. Ты также можешь подключить собственный ключ и пользоваться своим аккаунтом.</div>
-      <div class="setup-guide-actions">
-        <a class="primary" href="https://kyrune.com/api/?app=janitor" target="_blank" rel="noopener noreferrer">Получить API-ключ ↗</a>
-        <button class="secondary" id="openKeySettings" type="button">Ввести свой ключ</button>
-        <button class="secondary setup-guide-public" id="useSharedPublicKey" type="button">Продолжить на общем ключе ERO · без регистрации</button>
-      </div>
-      <div class="setup-guide-footer">
-        <button class="setup-guide-later" id="laterSetupGuide" type="button">Позже, вернуться к чату</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="shade" id="settingsShade" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
-    <div class="dialog">
-      <div class="dialog-mark">⚙</div>
-      <h2 id="settingsTitle">Подключение ИИ</h2>
-      <p>Добавь личный API-ключ Kyrune. Он сохранится только в этом браузере и не попадёт в файлы GitHub.</p>
-      <label class="field-label" for="apiKey">API-ключ Kyrune</label>
-      <input class="field" id="apiKey" type="password" placeholder="Вставь свой API-ключ" autocomplete="off">
-      <label class="field-label" for="modelInput">Модель</label>
-      <input class="field" id="modelInput" value="kyrune-mini-1.0-free" autocomplete="off">
-      <div class="note">Личный API-ключ хранится только в этом браузере. Общий ключ ERO работает через сервер и не раскрывается в исходном коде сайта. ERO не вводит собственные дневные квоты для общего режима.</div>
-      <button class="secondary" id="useSharedPublicKeySettings" type="button" style="width:100%;margin-bottom:13px">Перейти на общий ключ ERO</button>
-      <div class="dialog-actions">
-        <button class="secondary" id="forgetKey" type="button">Удалить ключ</button>
-        <div style="display:flex;gap:8px">
-          <button class="secondary" id="closeSettings" type="button">Закрыть</button>
-          <button class="primary" id="saveSettings" type="button">Сохранить</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <div class="shade" id="mobileHistoryShade" role="dialog" aria-modal="true" aria-labelledby="mobileHistoryTitle">
     <div class="dialog history-dialog">
       <div class="history-dialog-head"><h2 id="mobileHistoryTitle">Мои диалоги</h2><button class="secondary" id="closeMobileHistory" type="button">Закрыть</button></div>
@@ -653,17 +591,12 @@
   </div>
 
   <script>
-    const API_URL = "https://kyrune.com/api/v1/chat/completions";
-    const API_VISION_URL = "https://kyrune.red/api/v1/chat/completions";
     const VISION_MODEL = "glm-5.3-flash-uncensored";
     const IMAGE_MESSAGE_PREFIX = "ERO_IMAGE_V1:";
     const ERO_API_BASE = "https://br-divine-mud-bg4yk8bu-eroapi.compute.c-9.eu-central-1.aws.neon.tech";
     const SESSION_STORAGE = "ero_verify_session";
     const LOGIN_STATE_STORAGE = "ero_verify_login_state";
-    const KEY_STORAGE = "ero_kyrune_key";
-    const PUBLIC_MODE_STORAGE = "ero_use_shared_api";
     const PUBLIC_API_URL = ERO_API_BASE + "/api/ero/public-chat";
-    const MODEL_STORAGE = "ero_kyrune_model";
     const CHAT_STORAGE = "ero_chat_history";
     const AGE_STORAGE = "ero_age_confirmed";
     const SYSTEM_PROMPT = "Ты естественный, внимательный собеседник для совершеннолетней аудитории. Участвуй в творческих и романтических ролевых сценариях только между вымышленными совершеннолетними персонажами. Не изображай несовершеннолетних в сексуальном контексте и не создавай интимный контент с реальными людьми без их согласия. Отвечай на языке пользователя, сохраняй контекст и характер.";
@@ -674,10 +607,13 @@
     const input = document.getElementById("messageInput");
     const sendButton = document.getElementById("sendButton");
     const statusBox = document.getElementById("status");
-    const settingsShade = document.getElementById("settingsShade");
     const ageShade = document.getElementById("ageShade");
     const mobileHistoryShade = document.getElementById("mobileHistoryShade");
     const modelPill = document.getElementById("modelPill");
+    // ERO exclusively uses the server-side shared key pool.
+    localStorage.removeItem("ero_kyrune_key");
+    localStorage.removeItem("ero_use_shared_api");
+    localStorage.removeItem("ero_kyrune_model");
     let history = loadHistory();
     let authToken = localStorage.getItem(SESSION_STORAGE) || "";
     let currentUser = null;
@@ -686,9 +622,6 @@
     let isSending = false;
     let pendingImages = [];
 
-    function isUsingPublicKey() {
-      return localStorage.getItem(PUBLIC_MODE_STORAGE) === "1";
-    }
     function loadHistory() {
       try {
         const saved = JSON.parse(localStorage.getItem(CHAT_STORAGE) || "[]");
@@ -1054,7 +987,7 @@
         : "Пользователь прикрепил изображение, но его описание пока недоступно.";
       return [parsed.text, caption].filter(Boolean).join("\n\n");
     }
-    async function analyzeImages(key, images, question, useSharedKey) {
+    async function analyzeImages(images, question) {
       if (!Array.isArray(images) || !images.length) return "";
       const content = [{
         type: "text",
@@ -1072,22 +1005,16 @@
         max_tokens: 384,
         stream: false
       };
-      const response = await fetch(useSharedKey ? PUBLIC_API_URL : API_VISION_URL, {
+      const response = await fetch(PUBLIC_API_URL, {
         method: "POST",
-        headers: useSharedKey
-          ? { "Content-Type": "application/json", "Accept": "application/json" }
-          : { "Authorization": "Bearer " + key, "Content-Type": "application/json", "Accept": "application/json" },
-        body: JSON.stringify(useSharedKey
-          ? { kind: "vision", payload: visionPayload }
-          : visionPayload)
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify({ kind: "vision", payload: visionPayload })
       });
       const data = await response.json().catch(function() { return {}; });
       if (!response.ok) {
         const detail = data && data.error && (data.error.message || data.error) || data.message;
-        if (response.status === 401 && !useSharedKey) throw new Error("Kyrune не принял API-ключ для Vision-модели.");
-        if ((response.status === 403 || response.status === 429) && !useSharedKey) throw new Error("У GLM Vision закончился дневной лимит или модель временно занята.");
         if (typeof detail === "string" && detail) throw new Error(detail);
-        throw new Error("Ошибка GLM Vision: " + response.status);
+        throw new Error("Ошибка анализа изображения: " + response.status);
       }
       const result = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
       const description = typeof result === "string"
@@ -1095,10 +1022,10 @@
         : Array.isArray(result)
           ? result.map(function(part) { return part && (part.text || part.content) || ""; }).join("\n").trim()
           : "";
-      if (!description) throw new Error("GLM Vision не вернул описание фотографии.");
+      if (!description) throw new Error("Модуль анализа не вернул описание фотографии.");
       const lowerDescription = description.toLowerCase();
       if (lowerDescription.includes("this model rejected the request") || lowerDescription.includes("lower the context size") || lowerDescription.includes("context size or response length")) {
-        throw new Error("GLM Vision отклонил изображение по лимиту контекста. Попробуй более маленькое фото.");
+        throw new Error("Модель отклонила изображение из-за размера контекста. Попробуй более маленькое фото.");
       }
       return description.slice(0, 6000);
     }
@@ -1158,28 +1085,13 @@
       if (!value) input.focus();
     }
     function updateModelLabel() {
-      const model = localStorage.getItem(MODEL_STORAGE) || "kyrune-mini-1.0-free";
       const hasImageContext = pendingImages.length > 0 || history.some(function(item) {
         return decodeStoredMessage(item.content).images.length > 0;
       });
-      const shared = isUsingPublicKey();
       modelPill.textContent = hasImageContext
-        ? (shared ? "GLM Vision · общий → Mini" : "GLM Vision → Kyrune Mini")
-        : shared ? "Kyrune Mini · общий" : model.includes("free") ? "Kyrune Mini · free" : model;
+        ? "GLM Vision → Kyrune Mini · общий пул"
+        : "Kyrune Mini · общий пул ERO";
     }
-    function openSetupGuide() {
-      document.getElementById("setupGuideShade").classList.add("open");
-      document.getElementById("closeSetupGuide").focus();
-    }
-    function closeSetupGuide() {
-      document.getElementById("setupGuideShade").classList.remove("open");
-    }
-    function openSettings() {
-      document.getElementById("apiKey").value = localStorage.getItem(KEY_STORAGE) || "";
-      document.getElementById("modelInput").value = localStorage.getItem(MODEL_STORAGE) || "kyrune-mini-1.0-free";
-      settingsShade.classList.add("open");
-    }
-    function closeSettings() { settingsShade.classList.remove("open"); }
 
     async function readStream(response, onText) {
       const contentType = response.headers.get("content-type") || "";
@@ -1223,18 +1135,10 @@
     }
 
     async function sendMessage(text, selectedImages) {
-      const key = localStorage.getItem(KEY_STORAGE);
-      const useSharedKey = isUsingPublicKey();
-      const savedModel = localStorage.getItem(MODEL_STORAGE) || "kyrune-mini-1.0-free";
       const images = (selectedImages || pendingImages).map(function(item) {
         return typeof item === "string" ? item : item.dataUrl;
       }).filter(Boolean).slice(0, 2);
       if ((!text && !images.length) || isSending) return;
-      if (!key && !useSharedKey) {
-        openSetupGuide();
-        showStatus("Выбери общий доступ ERO или подключи личный API-ключ Kyrune.", true);
-        return;
-      }
 
       const messageText = text || (images.length > 1 ? "Посмотри, что изображено на этих фотографиях." : "Посмотри, что изображено на фотографии.");
       let storedContent = images.length ? encodeStoredMessage(messageText, images, "") : text;
@@ -1257,9 +1161,9 @@
 
       try {
         if (images.length) {
-          showStatus("GLM Vision отдельно изучает фотографию…");
+          showStatus("Фото отправлено в общий пул ERO для анализа…");
           bubble.textContent = "Сначала изучу фотографию, затем продолжу наш разговор.";
-          const imageDescription = await analyzeImages(key, images, messageText, useSharedKey);
+          const imageDescription = await analyzeImages(images, messageText);
           storedContent = encodeStoredMessage(messageText, images, imageDescription);
           history[userMessageIndex].content = storedContent;
           saveHistory();
@@ -1273,28 +1177,22 @@
           return { role: item.role, content: toApiContent(item.content) };
         });
         const chatPayload = {
-          model: useSharedKey ? "kyrune-mini-1.0-free" : savedModel,
+          model: "kyrune-mini-1.0-free",
           messages: [{ role: "system", content: SYSTEM_PROMPT }].concat(recent),
-          stream: !useSharedKey
+          stream: false
         };
-        const response = await fetch(useSharedKey ? PUBLIC_API_URL : API_URL, {
+        const response = await fetch(PUBLIC_API_URL, {
           method: "POST",
-          headers: useSharedKey
-            ? { "Content-Type": "application/json", "Accept": "application/json" }
-            : { "Authorization": "Bearer " + key, "Content-Type": "application/json", "Accept": "text/event-stream, application/json" },
-          body: JSON.stringify(useSharedKey
-            ? { kind: "chat", payload: chatPayload }
-            : chatPayload)
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          body: JSON.stringify({ kind: "chat", payload: chatPayload })
         });
 
         if (!response.ok) {
           let detail = "Ошибка API: " + response.status;
           try {
             const data = await response.json();
-            detail = (data.error && data.error.message) || data.message || detail;
+            detail = (data.error && (data.error.message || data.error)) || data.message || detail;
           } catch (_) {}
-          if (response.status === 401 && !useSharedKey) detail = "Ключ не принят. Проверь API-ключ в настройках Kyrune.";
-          if ((response.status === 429 || response.status === 403) && !useSharedKey) detail = "У основной модели закончился дневной лимит или она временно занята.";
           throw new Error(detail);
         }
 
@@ -1316,7 +1214,7 @@
         render();
         const message = (error && error.message) || "Неизвестная ошибка";
         if (message === "Failed to fetch" || message.includes("NetworkError")) {
-          showStatus("Не удалось связаться с API Kyrune. Проверь соединение и настройки доступа.", true);
+          showStatus("Не удалось связаться с сервером ERO. Проверь соединение и попробуй ещё раз.", true);
         } else {
           showStatus(message, true);
         }
@@ -1403,47 +1301,6 @@
       if (button) { input.value = button.dataset.prompt; input.focus(); }
     });
     document.getElementById("chatSearch").addEventListener("input", renderChatList);
-    document.getElementById("closeSetupGuide").addEventListener("click", closeSetupGuide);
-    document.getElementById("laterSetupGuide").addEventListener("click", closeSetupGuide);
-    document.getElementById("openKeySettings").addEventListener("click", function() {
-      closeSetupGuide();
-      openSettings();
-      document.getElementById("apiKey").focus();
-    });
-    document.getElementById("useSharedPublicKey").addEventListener("click", function() {
-      localStorage.setItem(PUBLIC_MODE_STORAGE, "1");
-      closeSetupGuide();
-      updateModelLabel();
-      showStatus("Общий доступ ERO включён. Дневной лимит общий для всех пользователей.");
-      sendMessage(input.value.trim(), pendingImages);
-    });
-    document.getElementById("setupGuideShade").addEventListener("click", function(event) {
-      if (event.target.id === "setupGuideShade") closeSetupGuide();
-    });
-    document.getElementById("useSharedPublicKeySettings").addEventListener("click", function() {
-      localStorage.setItem(PUBLIC_MODE_STORAGE, "1");
-      closeSettings();
-      updateModelLabel();
-      showStatus("Включён общий ключ ERO. Дневной лимит общий для всех пользователей.");
-    });
-    document.getElementById("settingsButton").addEventListener("click", openSettings);
-    document.getElementById("closeSettings").addEventListener("click", closeSettings);
-    document.getElementById("saveSettings").addEventListener("click", function () {
-      const key = document.getElementById("apiKey").value.trim();
-      const model = document.getElementById("modelInput").value.trim() || "kyrune-mini-1.0-free";
-      if (!key) { showStatus("Вставь API-ключ Kyrune.", true); return; }
-      localStorage.setItem(KEY_STORAGE, key);
-      localStorage.setItem(MODEL_STORAGE, model);
-      localStorage.removeItem(PUBLIC_MODE_STORAGE);
-      updateModelLabel();
-      closeSettings();
-      showStatus("Ключ сохранён. Теперь отправь сообщение ещё раз.");
-    });
-    document.getElementById("forgetKey").addEventListener("click", function () {
-      localStorage.removeItem(KEY_STORAGE);
-      document.getElementById("apiKey").value = "";
-      showStatus("API-ключ удалён из этого браузера.");
-    });
     document.getElementById("clearButton").addEventListener("click", startNewChat);
     document.getElementById("sidebarNewChat").addEventListener("click", startNewChat);
     document.getElementById("mobileNewChat").addEventListener("click", startNewChat);
@@ -1482,10 +1339,6 @@
       localStorage.setItem(AGE_STORAGE, "yes");
       ageShade.classList.remove("open");
     });
-    settingsShade.addEventListener("click", function (event) {
-      if (event.target === settingsShade) closeSettings();
-    });
-
     render();
     renderAttachmentPreview();
     updateModelLabel();
@@ -1493,7 +1346,7 @@
     renderChatList();
     initializeAccount();
     if (localStorage.getItem(AGE_STORAGE) !== "yes") ageShade.classList.add("open");
-    if (!localStorage.getItem(KEY_STORAGE)) showStatus("Чтобы начать общение, отправь сообщение и подключи личный API-ключ Kyrune.");
+    showStatus("Все запросы обрабатываются через общий пул ERO. Личный API-ключ не требуется.");
   </script>
 </body>
 </html>
