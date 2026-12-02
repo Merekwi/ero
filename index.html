@@ -594,10 +594,10 @@
         <div class="setup-guide-step">
           <div class="setup-guide-number">3</div>
           <strong>Вернись в ERO</strong>
-          <span>Нажми «Ввести ключ», вставь скопированное значение и сохрани настройки.</span>
+          <span>Нажми «Ввести свой ключ», вставь скопированное значение и сохрани настройки. Либо выбери общий доступ ERO.</span>
         </div>
       </div>
-      <div class="setup-guide-note"><strong>Общий доступ проще, но ограничен.</strong> Все пользователи расходуют одну дневную квоту ERO. Для личного лимита подключи собственный ключ. При использовании общего режима твой API-ключ не нужен и не сохраняется в браузере.</div>
+      <div class="setup-guide-note"><strong>Общий доступ ERO.</strong> ERO не вводит собственные дневные квоты на пользователя. Действуют только ограничения тарифного плана Kyrune, к которому привязан общий ключ. Ты также можешь подключить собственный ключ и пользоваться своим аккаунтом.</div>
       <div class="setup-guide-actions">
         <a class="primary" href="https://kyrune.com/api/?app=janitor" target="_blank" rel="noopener noreferrer">Получить API-ключ ↗</a>
         <button class="secondary" id="openKeySettings" type="button">Ввести свой ключ</button>
@@ -618,7 +618,7 @@
       <input class="field" id="apiKey" type="password" placeholder="Вставь свой API-ключ" autocomplete="off">
       <label class="field-label" for="modelInput">Модель</label>
       <input class="field" id="modelInput" value="kyrune-mini-1.0-free" autocomplete="off">
-      <div class="note">Личный API-ключ хранится только в этом браузере. Общий ключ ERO работает через сервер и не раскрывается в исходном коде сайта.</div>
+      <div class="note">Личный API-ключ хранится только в этом браузере. Общий ключ ERO работает через сервер и не раскрывается в исходном коде сайта. ERO не вводит собственные дневные квоты для общего режима.</div>
       <button class="secondary" id="useSharedPublicKeySettings" type="button" style="width:100%;margin-bottom:13px">Перейти на общий ключ ERO</button>
       <div class="dialog-actions">
         <button class="secondary" id="forgetKey" type="button">Удалить ключ</button>
@@ -655,7 +655,7 @@
   <script>
     const API_URL = "https://kyrune.com/api/v1/chat/completions";
     const API_VISION_URL = "https://kyrune.red/api/v1/chat/completions";
-    const VISION_MODEL = "qwen-3.5-27b";
+    const VISION_MODEL = "glm-5.3-flash-uncensored";
     const IMAGE_MESSAGE_PREFIX = "ERO_IMAGE_V1:";
     const ERO_API_BASE = "https://br-divine-mud-bg4yk8bu-eroapi.compute.c-9.eu-central-1.aws.neon.tech";
     const SESSION_STORAGE = "ero_verify_session";
@@ -667,7 +667,7 @@
     const CHAT_STORAGE = "ero_chat_history";
     const AGE_STORAGE = "ero_age_confirmed";
     const SYSTEM_PROMPT = "Ты естественный, внимательный собеседник для совершеннолетней аудитории. Участвуй в творческих и романтических ролевых сценариях только между вымышленными совершеннолетними персонажами. Не изображай несовершеннолетних в сексуальном контексте и не создавай интимный контент с реальными людьми без их согласия. Отвечай на языке пользователя, сохраняй контекст и характер.";
-    const VISION_SYSTEM_PROMPT = "Ты отдельный модуль анализа изображений. Преобразуй фото в точное, полезное текстовое описание на русском. Укажи видимые объекты, людей только по внешним признакам без идентификации, обстановку, действия и читаемый текст. Не делай предположений о невидимом. Верни только описание, без вступления.";
+    const VISION_SYSTEM_PROMPT = "Ты отдельный модуль анализа изображений. Дай точное, подробное и нейтральное описание того, что действительно видно на изображении. Не заменяй обычное описание нравоучениями или общими предупреждениями. Укажи объекты, предметы, одежду, обстановку, действия, позы, выражения лиц и читаемый текст. Не пытайся установить личность людей и не делай выводов о том, чего нельзя увидеть. Если деталь неразборчива, так и скажи. Верни только описание на русском языке, без вступления.";
 
     const chat = document.getElementById("chat");
     const composer = document.getElementById("composer");
@@ -689,20 +689,6 @@
     function isUsingPublicKey() {
       return localStorage.getItem(PUBLIC_MODE_STORAGE) === "1";
     }
-    function getPublicDeviceId() {
-      let id = localStorage.getItem("ero_public_device_id") || "";
-      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
-        id = window.crypto && typeof window.crypto.randomUUID === "function"
-          ? window.crypto.randomUUID()
-          : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function(c) {
-              const r = Math.random() * 16 | 0;
-              return (c === "x" ? r : (r & 3 | 8)).toString(16);
-            });
-        localStorage.setItem("ero_public_device_id", id);
-      }
-      return id;
-    }
-
     function loadHistory() {
       try {
         const saved = JSON.parse(localStorage.getItem(CHAT_STORAGE) || "[]");
@@ -1092,16 +1078,16 @@
           ? { "Content-Type": "application/json", "Accept": "application/json" }
           : { "Authorization": "Bearer " + key, "Content-Type": "application/json", "Accept": "application/json" },
         body: JSON.stringify(useSharedKey
-          ? { deviceId: getPublicDeviceId(), kind: "vision", payload: visionPayload }
+          ? { kind: "vision", payload: visionPayload }
           : visionPayload)
       });
       const data = await response.json().catch(function() { return {}; });
       if (!response.ok) {
         const detail = data && data.error && (data.error.message || data.error) || data.message;
         if (response.status === 401 && !useSharedKey) throw new Error("Kyrune не принял API-ключ для Vision-модели.");
-        if ((response.status === 403 || response.status === 429) && !useSharedKey) throw new Error("У Qwen Vision закончился дневной лимит или модель временно занята.");
+        if ((response.status === 403 || response.status === 429) && !useSharedKey) throw new Error("У GLM Vision закончился дневной лимит или модель временно занята.");
         if (typeof detail === "string" && detail) throw new Error(detail);
-        throw new Error("Ошибка Qwen Vision: " + response.status);
+        throw new Error("Ошибка GLM Vision: " + response.status);
       }
       const result = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
       const description = typeof result === "string"
@@ -1109,10 +1095,10 @@
         : Array.isArray(result)
           ? result.map(function(part) { return part && (part.text || part.content) || ""; }).join("\n").trim()
           : "";
-      if (!description) throw new Error("Qwen Vision не вернул описание фотографии.");
+      if (!description) throw new Error("GLM Vision не вернул описание фотографии.");
       const lowerDescription = description.toLowerCase();
       if (lowerDescription.includes("this model rejected the request") || lowerDescription.includes("lower the context size") || lowerDescription.includes("context size or response length")) {
-        throw new Error("Qwen Vision отклонил изображение по лимиту контекста. Попробуй более маленькое фото.");
+        throw new Error("GLM Vision отклонил изображение по лимиту контекста. Попробуй более маленькое фото.");
       }
       return description.slice(0, 6000);
     }
@@ -1178,7 +1164,7 @@
       });
       const shared = isUsingPublicKey();
       modelPill.textContent = hasImageContext
-        ? (shared ? "Qwen Vision · общий → Mini" : "Qwen Vision → Kyrune Mini")
+        ? (shared ? "GLM Vision · общий → Mini" : "GLM Vision → Kyrune Mini")
         : shared ? "Kyrune Mini · общий" : model.includes("free") ? "Kyrune Mini · free" : model;
     }
     function openSetupGuide() {
@@ -1271,7 +1257,7 @@
 
       try {
         if (images.length) {
-          showStatus("Qwen Vision отдельно изучает фотографию…");
+          showStatus("GLM Vision отдельно изучает фотографию…");
           bubble.textContent = "Сначала изучу фотографию, затем продолжу наш разговор.";
           const imageDescription = await analyzeImages(key, images, messageText, useSharedKey);
           storedContent = encodeStoredMessage(messageText, images, imageDescription);
