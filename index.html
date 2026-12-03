@@ -1176,6 +1176,17 @@
         const recent = history.slice(-32).map(function(item) {
           return { role: item.role, content: toApiContent(item.content) };
         });
+        // Keep the newest turns, but trim older context before it hits the API limit.
+        let contextChars = SYSTEM_PROMPT.length + recent.reduce(function(total, item) {
+          return total + item.content.length;
+        }, 0);
+        while (recent.length > 1 && contextChars > 34000) {
+          const removed = recent.shift();
+          contextChars -= removed.content.length;
+        }
+        if (contextChars > 34000) {
+          throw new Error("Последнее сообщение слишком длинное для одного запроса. Сократи его и попробуй снова.");
+        }
         const chatPayload = {
           model: "kyrune-mini-1.0-free",
           messages: [{ role: "system", content: SYSTEM_PROMPT }].concat(recent),
