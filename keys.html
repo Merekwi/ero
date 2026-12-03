@@ -40,19 +40,12 @@
       <h1>Помоги ERO отвечать чаще</h1>
       <p>Страница для добровольцев, которые хотят поддержать развитие ERO. Здесь собраны настройки вклада и доступных моделей.</p>
     </section>
-    <div class="paused" role="status"><strong>Интерфейс восстановлен, приём временно приостановлен</strong>Форма сейчас работает только как экран настроек. Введённые ключи не отправляются и не сохраняются. Приём можно подключить после выбора провайдера, который разрешает серверное обслуживание нескольких пользователей.</div>
 
     <section class="card" aria-labelledby="savedPoolTitle">
-      <h2 id="savedPoolTitle">Сохранённые ключи · 5 записей</h2>
-      <p class="sub">Список ранее добавленных ключей. Секретные значения скрыты, показаны только отпечатки и состояние записей.</p>
-      <div class="pool-list">
-        <div class="pool-key"><div><b>Ключ · 96eb…0fb2</b><small>6 моделей · 43 использования · последняя ошибка не зарегистрирована</small></div><span class="pool-state">В базе: active</span></div>
-        <div class="pool-key"><div><b>Ключ · df1e…e37c</b><small>6 моделей · 37 использований · последняя ошибка: HTTP 403 от провайдера</small></div><span class="pool-state warn">В базе: active</span></div>
-        <div class="pool-key"><div><b>Ключ · c4c4…09fc</b><small>6 моделей · 37 использований · последняя ошибка: HTTP 403 от провайдера</small></div><span class="pool-state warn">В базе: active</span></div>
-        <div class="pool-key"><div><b>Ключ · 485f…72dc</b><small>6 моделей · 33 использования · последняя ошибка: HTTP 403 от провайдера</small></div><span class="pool-state warn">В базе: active</span></div>
-        <div class="pool-key"><div><b>Ключ · b6c1…9924</b><small>6 моделей · 33 использования · последняя ошибка: HTTP 403 от провайдера</small></div><span class="pool-state warn">В базе: active</span></div>
-      </div>
-      <div class="pool-meta"><strong>Важно:</strong> все пять записей сохранены в базе данных. Статус «active» означает состояние записи в базе, а не успешную проверку квоты у провайдера. Текущие запросы публичного чата пока не используют этот список.</div>
+      <h2 id="savedPoolTitle">Ключи в пуле</h2>
+      <p class="sub">Состояние и использование ключей, которые добровольцы передали ERO.</p>
+      <div class="pool-list" id="poolKeys"><div class="pool-key">Загружаю список ключей…</div></div>
+      <div class="pool-meta"><strong>Безопасность:</strong> секретные значения ключей никогда не передаются в браузер. Отпечатки и статистика показываются без раскрытия самих ключей. Каждый доброволец может отозвать свой вклад по личному токену.</div>
     </section>
 
     <section class="card">
@@ -64,7 +57,7 @@
           <option value="kyrune">Kyrune</option>
         </select>
         <label for="apiKey">API-ключ Kyrune</label>
-        <input class="field" id="apiKey" name="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="Приём ключей временно приостановлен" disabled minlength="12" maxlength="512">
+        <input class="field" id="apiKey" name="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="Вставь API-ключ" minlength="12" maxlength="512">
         <label for="label">Подпись (необязательно)</label>
         <input class="field" id="label" name="label" maxlength="48" placeholder="Например, «ключ от сообщества»">
         <label>Для каких моделей разрешаешь использовать ключ</label>
@@ -77,8 +70,8 @@
           <label class="check"><input type="checkbox" name="modelIds" value="glm-5.3-flash-uncensored" checked><span><b>GLM-5.3 Flash Uncensored</b><small>Анализ и описание изображений</small></span></label>
         </div>
         <div class="honeypot" aria-hidden="true"><label for="website">Website</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
-        <div class="note"><strong>Важно:</strong> сейчас форма не принимает секретные ключи и не отправляет их на сервер. Не вставляй сюда действующий API-ключ. Выбор моделей оставлен в интерфейсе для сохранения прежней структуры.</div>
-        <div class="actions"><button class="btn" id="submitBtn" type="button" disabled>Приём ключей приостановлен</button></div>
+        <div class="note"><strong>Важно:</strong> после отправки ключ будет использоваться сервером ERO для обработки запросов. Он хранится в зашифрованном виде и не показывается в интерфейсе. Отмечай только те модели, для которых действительно разрешаешь использовать ключ. Дневные лимиты провайдера могут быть общими для всех ключей одного аккаунта.</div>
+        <div class="actions"><button class="btn" id="submitBtn" type="submit">Добавить ключ в пул</button></div>
         <div class="status" id="donateStatus" role="status" aria-live="polite"></div>
         <div class="tokenbox" id="tokenBox">
           <strong>Ключ добавлен</strong>
@@ -92,15 +85,129 @@
       <p class="sub">Введи токен удаления, который был показан после отправки API-ключа.</p>
       <form id="revokeForm">
         <label for="revokeToken">Токен удаления</label>
-        <input class="field" id="revokeToken" autocomplete="off" spellcheck="false" placeholder="Управление вкладами временно приостановлено" disabled>
-        <div class="actions"><button class="ghost" id="revokeBtn" type="button" disabled>Отзыв вклада приостановлен</button></div>
+        <input class="field" id="revokeToken" autocomplete="off" spellcheck="false" placeholder="Токен из подтверждения">
+        <div class="actions"><button class="ghost" id="revokeBtn" type="submit">Удалить мой ключ из пула</button></div>
         <div class="status" id="revokeStatus" role="status" aria-live="polite"></div>
       </form>
     </section>
     <a class="back" href="./">← Вернуться в ERO</a>
   </main>
   <script>
-    // Restored contribution screen. Intake and revocation remain paused.
+    const API_BASE = "https://br-divine-mud-bg4yk8bu-eroapi.compute.c-9.eu-central-1.aws.neon.tech";
+    const form = document.getElementById("donateForm");
+    const submitBtn = document.getElementById("submitBtn");
+    const donateStatus = document.getElementById("donateStatus");
+    const tokenBox = document.getElementById("tokenBox");
+    const manageToken = document.getElementById("manageToken");
+    let currentManageToken = "";
+    function showStatus(node, message, isError) {
+      node.textContent = message;
+      node.className = "status show" + (isError ? " error" : " success");
+    }
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      const apiKey = document.getElementById("apiKey").value.trim();
+      const modelIds = Array.from(form.querySelectorAll('input[name="modelIds"]:checked')).map(item => item.value);
+      if (!apiKey) return showStatus(donateStatus, "Вставь API-ключ.", true);
+      if (!modelIds.length) return showStatus(donateStatus, "Выбери хотя бы одну модель.", true);
+      submitBtn.disabled = true;
+      tokenBox.classList.remove("show");
+      showStatus(donateStatus, "Отправляю ключ в зашифрованный пул…", false);
+      try {
+        const response = await fetch(API_BASE + "/api/ero/key-donations", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          body: JSON.stringify({
+            provider: document.getElementById("provider").value,
+            apiKey,
+            label: document.getElementById("label").value,
+            modelIds,
+            website: document.getElementById("website").value
+          })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data?.error?.message || "Не удалось добавить ключ: " + response.status);
+        currentManageToken = data.manageToken || "";
+        manageToken.textContent = currentManageToken;
+        tokenBox.classList.toggle("show", !!currentManageToken);
+        document.getElementById("apiKey").value = "";
+        showStatus(donateStatus, "Ключ сохранён. Отдельно для каждой модели он будет использоваться только после проверки реальным запросом.", false);
+        form.querySelectorAll('input[name="modelIds"]').forEach(item => item.checked = true);
+      } catch (error) {
+        showStatus(donateStatus, error.message || "Ошибка соединения.", true);
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+    document.getElementById("copyToken").addEventListener("click", async () => {
+      if (!currentManageToken) return;
+      try {
+        await navigator.clipboard.writeText(currentManageToken);
+        document.getElementById("copyToken").textContent = "Токен скопирован";
+      } catch (_) {
+        showStatus(donateStatus, "Скопируй токен вручную из поля выше.", true);
+      }
+    });
+    document.getElementById("revokeForm").addEventListener("submit", async event => {
+      event.preventDefault();
+      const token = document.getElementById("revokeToken").value.trim();
+      const button = document.getElementById("revokeBtn");
+      const status = document.getElementById("revokeStatus");
+      if (!token) return showStatus(status, "Вставь токен удаления.", true);
+      button.disabled = true;
+      try {
+        const response = await fetch(API_BASE + "/api/ero/key-donations/" + encodeURIComponent(token), { method: "DELETE", headers: { "Accept": "application/json" } });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data?.error?.message || "Не удалось удалить ключ: " + response.status);
+        showStatus(status, "Ключ " + (data.fingerprint || "") + " отключён и удалён из рабочего пула.", false);
+        document.getElementById("revokeToken").value = "";
+      } catch (error) {
+        showStatus(status, error.message || "Ошибка соединения.", true);
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    const poolKeys = document.getElementById("poolKeys");
+    function makePoolNode(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
+    async function loadPoolKeys() {
+      if (!poolKeys) return;
+      try {
+        const response = await fetch(API_BASE + "/api/ero/key-donations", {
+          method: "GET", headers: { "Accept": "application/json" }, cache: "no-store"
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data?.error?.message || "Не удалось загрузить список ключей.");
+        poolKeys.replaceChildren();
+        const keys = Array.isArray(data.keys) ? data.keys : [];
+        if (!keys.length) {
+          poolKeys.appendChild(makePoolNode("div", "pool-key", "Пул пока пуст. Первый доброволец может добавить ключ ниже."));
+          return;
+        }
+        keys.forEach(item => {
+          const card = makePoolNode("div", "pool-key");
+          const info = makePoolNode("div", "");
+          const label = makePoolNode("b", "", item.label || ("Ключ · " + String(item.fingerprint || "").slice(0,4) + "…" + String(item.fingerprint || "").slice(-4)));
+          const modelCount = Array.isArray(item.modelIds) ? item.modelIds.length : 0;
+          const error = item.lastError ? " · последняя ошибка: " + String(item.lastError).slice(0, 110) : "";
+          const detail = makePoolNode("small", "", modelCount + " моделей · " + Number(item.useCount || 0) + " использований" + error);
+          info.append(label, detail);
+          const isActive = item.status === "active";
+          const state = makePoolNode("span", "pool-state" + (isActive ? "" : " warn"), isActive ? "Активен" : (item.status === "invalid" ? "Недействителен" : String(item.status || "Неизвестно")));
+          card.append(info, state);
+          poolKeys.appendChild(card);
+        });
+      } catch (error) {
+        poolKeys.replaceChildren(makePoolNode("div", "pool-key", error.message || "Не удалось загрузить пул."));
+      }
+    }
+    loadPoolKeys();
+
   </script>
 </body>
 </html>
