@@ -1797,7 +1797,27 @@
     #apiKeyStatus[data-state="error"]{border-color:#e78d9b55;color:#f0b5be}
     #apiKeyStatus[data-state="success"]{border-color:#91c9a355;color:#b9e2c3}
     #removeApiKey[hidden]{display:none}
-  </style>
+  
+    /* Accessible, compact error toasts */
+    .ero-toast-stack{position:fixed;z-index:120;right:22px;bottom:max(86px,calc(env(safe-area-inset-bottom) + 82px));display:flex;flex-direction:column;gap:10px;width:min(390px,calc(100vw - 28px));pointer-events:none}
+    .ero-toast{display:grid;grid-template-columns:34px minmax(0,1fr) 26px;gap:11px;align-items:start;padding:13px 13px 13px 14px;border:1px solid #6b424c;border-radius:15px;background:linear-gradient(145deg,#292126,#211e24);box-shadow:0 16px 44px #0008,0 0 0 1px #ffffff08 inset;pointer-events:auto;animation:ero-toast-in .22s ease both}
+    .ero-toast-icon{width:32px;height:32px;display:grid;place-items:center;border:1px solid #a85e6b66;border-radius:10px;color:#ffc0c8;background:#d66b781c;font-size:16px;font-weight:800}
+    .ero-toast-title{margin:1px 0 3px;color:#fff0f2;font-size:12px;font-weight:750;line-height:1.35}
+    .ero-toast-message{margin:0;color:#c9bdc4;font-size:11px;line-height:1.55;overflow-wrap:anywhere}
+    .ero-toast-close{width:25px;height:25px;display:grid;place-items:center;padding:0;border:0;border-radius:7px;color:#a89ca4;background:transparent;font-size:18px;line-height:1}
+    .ero-toast-close:hover{color:#fff;background:#ffffff12}
+    .ero-toast[data-kind="quota"]{border-color:#80613e;background:linear-gradient(145deg,#2c261f,#211e24)}
+    .ero-toast[data-kind="quota"] .ero-toast-icon{border-color:#c49b5b66;color:#f8d59b;background:#c49b5b1c}
+    .ero-toast[data-kind="quota"] .ero-toast-title{color:#ffebc9}
+    .ero-toast[data-kind="network"]{border-color:#4b6178}
+    .ero-toast[data-kind="network"] .ero-toast-icon{border-color:#7199c466;color:#c4e0ff;background:#7199c41c}
+    .ero-toast-leaving{animation:ero-toast-out .18s ease forwards}
+    .note[data-state="error"]{border-color:#79434c;color:#f0b5bd;background:#d66b7810}
+    .note[data-state="success"]{border-color:#456b54;color:#bfe0c7;background:#74bd8a10}
+    @keyframes ero-toast-in{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+    @keyframes ero-toast-out{to{opacity:0;transform:translateY(6px) scale(.985)}}
+    @media(max-width:650px){.ero-toast-stack{right:12px;bottom:max(78px,calc(env(safe-area-inset-bottom) + 74px));width:calc(100vw - 24px)}}
+</style>
 </head>
 <body>
   <div class="app-frame">
@@ -2059,10 +2079,7 @@
       if (config.body && !config.headers["Content-Type"]) config.headers["Content-Type"] = "application/json";
       const response = await fetch(ERO_API_BASE + path, config);
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        const detail = data.error && typeof data.error === "object" ? data.error.message : data.error;
-        throw new Error(typeof detail === "string" && detail ? detail : (data.message || "Ошибка API: " + response.status));
-      }
+      if (!response.ok) throw apiErrorFromResponse(data, response.status, "Ошибка API: " + response.status);
       return data;
     }
     async function refreshApiKeySettings() {
@@ -2464,11 +2481,7 @@
         body: JSON.stringify({ kind: "vision", payload: visionPayload })
       });
       const data = await response.json().catch(function() { return {}; });
-      if (!response.ok) {
-        const detail = data && data.error && (data.error.message || data.error) || data.message;
-        if (typeof detail === "string" && detail) throw new Error(detail);
-        throw new Error("Ошибка анализа изображения: " + response.status);
-      }
+      if (!response.ok) throw apiErrorFromResponse(data, response.status, "Ошибка анализа изображения: " + response.status);
       const result = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
       const description = typeof result === "string"
         ? result.trim()
@@ -2525,9 +2538,93 @@
       updateModelLabel();
     }
 
+    function showErrorToast(message) {
+      const text = String(message || "Неизвестная ошибка");
+      let title = "Не удалось выполнить запрос";
+      let kind = "error";
+      let icon = "!";
+      if (/daily_limit_reached|дневн.{0,30}лимит|лимит.{0,30}исчерпан/i.test(text)) {
+        title = "Дневной лимит исчерпан";
+        kind = "quota";
+        icon = "◷";
+      } else if (/rate_limit_reached|слишком много запросов|rate limit/i.test(text)) {
+        title = "Слишком много запросов";
+        kind = "quota";
+        icon = "◷";
+      } else if (/provider_connection_error|failed to fetch|networkerror|не удалось связаться|соединени/i.test(text)) {
+        title = "Проблема с соединением";
+        kind = "network";
+        icon = "↗";
+      } else if (/authentication_required|войти через nettlegroup|повторн.{0,20}вход/i.test(text)) {
+        title = "Нужно войти в аккаунт";
+        icon = "↪";
+      } else if (/invalid_api_key|api-ключ|api ключ/i.test(text)) {
+        title = "Проблема с API-ключом";
+        icon = "⌘";
+      }
+      let stack = document.getElementById("eroToastStack");
+      if (!stack) {
+        stack = document.createElement("div");
+        stack.id = "eroToastStack";
+        stack.className = "ero-toast-stack";
+        stack.setAttribute("role", "region");
+        stack.setAttribute("aria-label", "Уведомления");
+        stack.setAttribute("aria-live", "assertive");
+        document.body.appendChild(stack);
+      }
+      const toast = document.createElement("div");
+      toast.className = "ero-toast";
+      toast.dataset.kind = kind;
+      const symbol = document.createElement("div");
+      symbol.className = "ero-toast-icon";
+      symbol.textContent = icon;
+      const content = document.createElement("div");
+      const heading = document.createElement("div");
+      heading.className = "ero-toast-title";
+      heading.textContent = title;
+      const body = document.createElement("p");
+      body.className = "ero-toast-message";
+      body.textContent = text;
+      content.appendChild(heading);
+      content.appendChild(body);
+      const close = document.createElement("button");
+      close.type = "button";
+      close.className = "ero-toast-close";
+      close.setAttribute("aria-label", "Закрыть уведомление");
+      close.textContent = "×";
+      const remove = function() {
+        if (!toast.isConnected) return;
+        toast.classList.add("ero-toast-leaving");
+        setTimeout(function() { toast.remove(); }, 190);
+      };
+      close.addEventListener("click", remove);
+      toast.appendChild(symbol);
+      toast.appendChild(content);
+      toast.appendChild(close);
+      stack.appendChild(toast);
+      while (stack.children.length > 4) stack.firstElementChild.remove();
+      setTimeout(remove, 8200);
+    }
+    function apiErrorFromResponse(data, status, fallback) {
+      const payload = data && data.error;
+      const code = payload && typeof payload === "object" ? payload.code : "";
+      const detail = payload && typeof payload === "object" ? payload.message :
+        (typeof payload === "string" ? payload : "");
+      const message = detail || (data && data.message) || fallback || ("Ошибка API: " + status);
+      const error = new Error(message);
+      error.code = code || "";
+      error.status = status;
+      return error;
+    }
     function showStatus(message, isError) {
+      if (isError && message) {
+        statusBox.textContent = "";
+        statusBox.className = "status";
+        showErrorToast(message);
+        return;
+      }
       statusBox.textContent = message || "";
-      statusBox.className = isError ? "status error" : "status";
+      statusBox.className = "status";
     }
     function setBusy(value) {
       isSending = value;
@@ -2710,12 +2807,8 @@
         });
 
         if (!response.ok) {
-          let detail = "Ошибка API: " + response.status;
-          try {
-            const data = await response.json();
-            detail = (data.error && (data.error.message || data.error)) || data.message || detail;
-          } catch (_) {}
-          throw new Error(detail);
+          const data = await response.json().catch(function() { return {}; });
+          throw apiErrorFromResponse(data, response.status, "Ошибка API: " + response.status);
         }
 
         bubble.textContent = "";
