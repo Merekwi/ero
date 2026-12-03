@@ -1962,7 +1962,7 @@
     <div class="dialog api-settings-dialog">
       <div class="dialog-mark">⌘</div>
       <h2 id="apiSettingsTitle">Настройки API</h2>
-      <p>Подключи свой личный API-ключ Kyrune. Запросы будут выполняться с использованием твоего аккаунта провайдера.</p>
+      <p>Личный API-ключ необязателен. Без него ERO использует пул ключей сообщества. Если добавить свой ключ, запросы твоего аккаунта будут выполняться через него.</p>
       <div class="note" id="apiKeyStatus" role="status" aria-live="polite">Проверяю состояние ключа…</div>
       <form id="apiKeyForm">
         <label class="field-label" for="userApiKeyInput">API-ключ Kyrune</label>
@@ -2096,8 +2096,8 @@
       if (status) {
         status.dataset.state = personalApiKeyConfigured ? "success" : "";
         status.textContent = personalApiKeyConfigured
-          ? "Ключ подключён: ••••" + (personalApiKeyMetadata.keyLast4 || "••••") + ". Он используется только для запросов твоего аккаунта."
-          : "Личный ключ пока не добавлен. Войди через NettleGroup Verify и сохрани свой ключ Kyrune.";
+          ? "Ключ подключён: ••••" + (personalApiKeyMetadata.keyLast4 || "••••") + ". Он используется только для запросов твоего аккаунта; остальные используют пул ERO."
+          : "Личный ключ не добавлен. Сейчас запросы будут идти через общий пул ERO.";
       }
       if (removeButton) removeButton.hidden = !personalApiKeyConfigured;
       updateModelLabel();
@@ -2477,7 +2477,7 @@
       };
       const response = await fetch(PUBLIC_API_URL, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "Accept": "application/json", "Authorization": "Bearer " + sessionToken },
+        headers: Object.assign({ "Content-Type": "application/json", "Accept": "application/json" }, sessionToken ? { "Authorization": "Bearer " + sessionToken } : {}),
         body: JSON.stringify({ kind: "vision", payload: visionPayload })
       });
       const data = await response.json().catch(function() { return {}; });
@@ -2640,7 +2640,7 @@
       const hasImageContext = pendingImages.length > 0 || history.some(function(item) {
         return decodeStoredMessage(item.content).images.length > 0;
       });
-      const apiSource = personalApiKeyConfigured ? "личный ключ" : (currentUser ? "добавь ключ" : "нужен вход");
+      const apiSource = personalApiKeyConfigured ? "личный ключ" : "общий пул ERO";
       modelPill.textContent = model.label + (hasImageContext ? " + Vision" : "") + " · " + apiSource;
       modelChoiceTitle.textContent = model.label;
       modelChoiceDescription.textContent = model.description;
@@ -2693,22 +2693,12 @@
         return typeof item === "string" ? item : item.dataUrl;
       }).filter(Boolean).slice(0, 2);
       if ((!text && !images.length) || isSending) return;
-      if (!currentUser || !authToken) {
-        showStatus("Войди через NettleGroup Verify, чтобы использовать личный API-ключ.", true);
-        return;
-      }
-      if (!personalApiKeyConfigured) {
-        showStatus("Сначала добавь свой API-ключ в настройках ERO.", true);
-        document.getElementById("settingsShade").classList.add("open");
-        return;
-      }
-
       // Freeze the destination, session and conversation at send time.
       const requestChatId = activeChatId;
       const requestViewToken = activeViewToken;
       const requestModel = selectedTextModel;
       const requestAuthToken = authToken;
-      const requestUsesCloud = true;
+      const requestUsesCloud = Boolean(currentUser && requestAuthToken);
       const conversationHistory = history.slice();
       const messageText = text || (images.length > 1 ? "Посмотри, что изображено на этих фотографиях." : "Посмотри, что изображено на фотографии.");
       let storedContent = images.length ? encodeStoredMessage(messageText, images, "") : text;
@@ -2737,7 +2727,7 @@
 
       try {
         if (images.length) {
-          if (isRequestChatVisible()) showStatus("Отправляю фото на анализ через твой личный ключ…");
+          if (isRequestChatVisible()) showStatus(personalApiKeyConfigured ? "Отправляю фото через твой личный ключ…" : "Отправляю фото на анализ через пул ERO…");
           if (isRequestChatVisible()) bubble.textContent = "Сначала изучу фотографию, затем продолжу наш разговор.";
           const imageDescription = await analyzeImages(images, messageText, requestAuthToken);
           storedContent = encodeStoredMessage(messageText, images, imageDescription);
@@ -2802,7 +2792,7 @@
         };
         const response = await fetch(PUBLIC_API_URL, {
           method: "POST",
-          headers: { "Content-Type": "application/json", "Accept": "application/json", "Authorization": "Bearer " + requestAuthToken },
+          headers: Object.assign({ "Content-Type": "application/json", "Accept": "application/json" }, requestAuthToken ? { "Authorization": "Bearer " + requestAuthToken } : {}),
           body: JSON.stringify({ kind: "chat", payload: chatPayload })
         });
 
