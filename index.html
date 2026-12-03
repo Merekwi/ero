@@ -2683,7 +2683,7 @@
       } catch (error) {
         row.remove();
         if ((targetChatId && activeChatId === targetChatId) ||
-            (!requestUsesCloud && activeViewToken === requestViewToken)) {
+            (!targetChatId && activeChatId === requestChatId && activeViewToken === requestViewToken)) {
           history = conversationHistory;
           saveHistory();
           render();
