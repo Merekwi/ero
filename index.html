@@ -910,6 +910,197 @@
       }
     }
 
+  
+    /* ERO 2.2 · final interaction and layout pass */
+    .workspace { min-width: 0; }
+    .content { min-width: 0; }
+    .chat-area {
+      overscroll-behavior: contain;
+      scrollbar-gutter: stable;
+      scrollbar-width: thin;
+      scrollbar-color: #51465d transparent;
+    }
+    .chat-area::-webkit-scrollbar,
+    .chat-list::-webkit-scrollbar,
+    .mobile-chat-list::-webkit-scrollbar { width: 7px; }
+    .chat-area::-webkit-scrollbar-thumb,
+    .chat-list::-webkit-scrollbar-thumb,
+    .mobile-chat-list::-webkit-scrollbar-thumb {
+      border: 2px solid transparent;
+      border-radius: 20px;
+      background: #51465d;
+      background-clip: padding-box;
+    }
+    .chat-area::-webkit-scrollbar-thumb:hover,
+    .chat-list::-webkit-scrollbar-thumb:hover,
+    .mobile-chat-list::-webkit-scrollbar-thumb:hover { background: #79658d; background-clip: padding-box; }
+
+    .topbar { gap: 18px; }
+    .topbar > div:first-child { min-width: 0; }
+    .top-actions { min-width: 0; flex-wrap: nowrap; }
+    .model-chip { min-width: 0; }
+    .model-chip span:last-child {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .auth-btn, .action-btn, .settings-btn { flex: 0 0 auto; }
+    .top-title { line-height: 1.25; }
+
+    .welcome {
+      position: relative;
+      padding: 5px 0 12px;
+    }
+    .welcome h1 {
+      background: linear-gradient(100deg, #fffafd 8%, #e8d8f6 55%, #c9afe4 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .welcome > p { text-wrap: pretty; }
+    .prompt-card { text-align: left; }
+    .prompt-card:focus-visible {
+      outline: 2px solid #d4b8ef;
+      outline-offset: 3px;
+    }
+
+    .message { align-items: flex-start; }
+    .message-meta { text-transform: uppercase; }
+    .assistant .bubble {
+      overflow-wrap: anywhere;
+      text-wrap: pretty;
+    }
+    .user .bubble { overflow-wrap: anywhere; }
+    .message-image-list { align-items: flex-start; }
+    .message-image { transition: border-color .16s ease, transform .16s ease; }
+    .message-image:hover { border-color: #c2a0e266; transform: translateY(-1px); }
+    .message-tool:active, .chat-delete:active, .attachment-remove:active { transform: scale(.95); }
+
+    .composer-zone { position: relative; }
+    .composer-zone::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: max(-38px, -4vw);
+      right: max(-38px, -4vw);
+      height: 1px;
+      pointer-events: none;
+      background: linear-gradient(90deg, transparent, #ffffff12 14%, #ffffff12 86%, transparent);
+    }
+    .composer {
+      position: relative;
+      gap: 11px;
+      min-width: 0;
+    }
+    .composer textarea {
+      width: 100%;
+      min-width: 0;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #62546f transparent;
+    }
+    .attach-button { flex: 0 0 39px; }
+    .attach-button:focus-visible, .send:focus-visible {
+      outline-offset: 3px;
+      outline-color: #d7b8f3;
+    }
+    .attachment-caption { color: #b7adbf; }
+    .attachment-preview { padding: 2px 0; }
+    .attachment-item:hover { border-color: #b18bd2; }
+    .status {
+      width: fit-content;
+      max-width: min(100%, 850px);
+      min-height: 0;
+      margin-top: 7px;
+      padding: 7px 10px;
+      border: 1px solid #ffffff10;
+      border-radius: 10px;
+      background: #ffffff06;
+      color: #b8afc2;
+      line-height: 1.5;
+    }
+    .status:empty { display: none; }
+    .status.error {
+      border-color: #d77f8c40;
+      background: #d77f8c12;
+      color: #ffb1bc;
+    }
+
+    .history-dialog-head { padding-bottom: 5px; }
+    .history-dialog-head .secondary { min-width: 78px; }
+    .mobile-chat-list { scrollbar-width: thin; scrollbar-color: #51465d transparent; }
+    .chat-list-empty {
+      margin: 4px 0;
+      border: 1px dashed #ffffff19;
+      border-radius: 12px;
+      background: #ffffff03;
+    }
+    .chat-list-item { min-width: 0; }
+    .chat-item { text-align: left; }
+    .chat-item-title { line-height: 1.4; }
+    .chat-item-sub { line-height: 1.3; }
+    .chat-delete { font-size: 19px; }
+
+    .dialog {
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: #62546f transparent;
+    }
+    .field, .history-search input { transition: color .16s ease; }
+    .primary:active, .secondary:active, .history-new-chat:active,
+    .setup-guide-close:active { transform: scale(.985); }
+    .image-viewer-close {
+      display: grid;
+      place-items: center;
+      transition: transform .16s ease, border-color .16s ease, background .16s ease;
+    }
+    .image-viewer-close:hover {
+      transform: rotate(4deg);
+      border-color: #c5a5e5;
+      background: #3a3043;
+    }
+
+    @media (max-width: 650px) {
+      .topbar { gap: 8px; }
+      .top-actions { gap: 5px; }
+      .model-chip { max-width: 108px; }
+      .action-btn { display: none; }
+      .composer-zone::before { left: -13px; right: -13px; }
+      .composer-caption span:last-child { display: none; }
+      .status { max-width: 100%; }
+      .welcome { padding-top: 0; }
+      .chat-area { scrollbar-gutter: auto; }
+      .message { max-width: 100%; }
+      .message.assistant .message-body { min-width: 0; }
+    }
+    @media (max-width: 420px) {
+      .topbar { padding-right: 10px; padding-left: 10px; }
+      .content { padding-right: 11px; padding-left: 11px; }
+      .top-title { font-size: 13px; }
+      .topbar>div:first-child:before { width: 28px; height: 28px; }
+      .model-chip { max-width: 94px; min-height: 29px; font-size: 8px; }
+      .settings-btn[href="./keys.html"] { display: none; }
+      .auth-btn, .settings-btn.mobile-history-btn { width: 32px; min-width: 32px; max-width: 32px; min-height: 32px; }
+      .top-actions { gap: 4px; }
+      .welcome h1 { font-size: 29px; }
+      .composer { gap: 7px; }
+      .attach-button { width: 35px; height: 35px; flex-basis: 35px; }
+      .send { width: 35px; height: 35px; flex-basis: 35px; }
+      textarea { font-size: 13px; }
+      .composer-caption { padding-left: 2px; padding-right: 2px; }
+    }
+    @media (max-width: 350px) {
+      .topbar>div:first-child .top-title { display: none; }
+      .model-chip { max-width: 84px; }
+      .welcome h1 { font-size: 27px; }
+      .welcome > p { font-size: 11px; }
+      .prompt-hint { font-size: 9px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .message-image, .image-viewer-close { transition: none; }
+    }
+
   </style>
 </head>
 <body>
@@ -942,7 +1133,7 @@
         </div>
         <p>Без входа история хранится в браузере. Войди через Verify, чтобы синхронизировать диалоги между устройствами.</p>
       </div>
-      <div class="sidebar-foot"><span>ero · personal chat</span><span class="version">v2.0</span></div>
+      <div class="sidebar-foot"><span>ero · personal chat</span><span class="version">v2.2</span></div>
     </aside>
 
     <section class="workspace">
@@ -996,7 +1187,7 @@
           <form class="composer" id="composer">
             <input id="imageInput" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
             <button class="attach-button" id="attachButton" type="button" aria-label="Прикрепить фото" title="Прикрепить фото">
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3" stroke="currentColor" stroke-width="1.6"/><circle cx="9" cy="9.5" r="1.6" fill="currentColor"/><path d="m5.5 17 4.3-4.1a1.7 1.7 0 0 1 2.4 0l1.5 1.4 1.2-1.1a1.7 1.7 0 0 1 2.3 0l1.3 1.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
             <textarea id="messageInput" rows="1" placeholder="Напиши сообщение..." autocomplete="off"></textarea>
             <button class="send" id="sendButton" aria-label="Отправить сообщение">↑</button>
