@@ -1101,6 +1101,110 @@
       .message-image, .image-viewer-close { transition: none; }
     }
 
+  
+    /* ERO model selector */
+    .composer-model-row {
+      width: min(100%, 850px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin: 0 auto 9px;
+      padding: 9px 12px;
+      border: 1px solid #ffffff12;
+      border-radius: 14px;
+      background: linear-gradient(110deg, #24212b, #1d1b23);
+      box-shadow: inset 0 1px 0 #ffffff07;
+    }
+    .composer-model-copy {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .composer-model-kicker {
+      color: #a99db5;
+      font-size: 8px;
+      font-weight: 750;
+      letter-spacing: 1.15px;
+    }
+    .composer-model-copy strong {
+      color: #f0e8f6;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.35;
+    }
+    .composer-model-copy small {
+      max-width: 490px;
+      color: #9c94a5;
+      font-size: 9px;
+      line-height: 1.45;
+    }
+    .model-select-shell {
+      position: relative;
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      min-height: 35px;
+      padding: 0 29px 0 11px;
+      border: 1px solid #62516f;
+      border-radius: 10px;
+      background: #302939;
+      color: #f1e7fa;
+      transition: border-color .16s ease, background .16s ease, box-shadow .16s ease;
+    }
+    .model-select-shell:hover {
+      border-color: #aa8bc5;
+      background: #382f42;
+    }
+    .model-select-shell:focus-within {
+      border-color: #c3a2e3;
+      box-shadow: 0 0 0 3px #b99bda19;
+    }
+    .model-select-shell select {
+      max-width: 190px;
+      min-width: 0;
+      appearance: none;
+      border: 0;
+      outline: 0;
+      color: inherit;
+      background: transparent;
+      font: inherit;
+      font-size: 10px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    .model-select-shell select option {
+      color: #f5effa;
+      background: #24212a;
+    }
+    .model-select-shell svg {
+      position: absolute;
+      right: 9px;
+      pointer-events: none;
+      color: #d3bce6;
+    }
+    .model-select-shell:has(select:disabled) { opacity: .58; }
+    @media (max-width: 650px) {
+      .composer-model-row {
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 7px;
+        padding: 8px 9px;
+        border-radius: 12px;
+      }
+      .composer-model-copy small { max-width: 185px; font-size: 8px; }
+      .model-select-shell { min-height: 33px; padding-left: 8px; padding-right: 24px; }
+      .model-select-shell select { max-width: 142px; font-size: 9px; }
+      .model-select-shell svg { right: 6px; width: 11px; }
+    }
+    @media (max-width: 390px) {
+      .composer-model-row { align-items: flex-start; flex-direction: column; gap: 7px; }
+      .composer-model-copy small { max-width: 100%; }
+      .model-select-shell { width: 100%; }
+      .model-select-shell select { max-width: none; width: 100%; }
+    }
+
   </style>
 </head>
 <body>
@@ -1152,7 +1256,7 @@
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="1.5"/></svg>
             Локальная история
           </div>
-          <div class="model-chip"><span class="live-dot"></span><span id="modelPill">Kyrune Mini</span></div>
+          <div class="model-chip"><span class="live-dot"></span><span id="modelPill">Kyrune Mini 1.0 · общий пул ERO</span></div>
           <button class="action-btn" id="clearButton" type="button" title="Начать новый диалог">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
             Новый диалог
@@ -1183,6 +1287,23 @@
         </main>
 
         <section class="composer-zone">
+          <div class="composer-model-row">
+            <div class="composer-model-copy">
+              <span class="composer-model-kicker">ТЕКСТОВАЯ МОДЕЛЬ</span>
+              <strong id="modelChoiceTitle">Kyrune Mini 1.0</strong>
+              <small id="modelChoiceDescription">Быстрые ответы. Отдельная квота 100 запросов в сутки на бесплатном аккаунте.</small>
+            </div>
+            <label class="model-select-shell" aria-label="Выбрать текстовую модель">
+              <select id="modelSelect">
+                <option value="kyrune-mini-1.0-free">Kyrune Mini · быстрая</option>
+                <option value="euryale-70b-v2.3">Euryale 70B · ролевая</option>
+                <option value="magnum-v4-70b-se">Magnum v4 70B · проза</option>
+                <option value="glm-5.3">GLM-5.3 · рассуждения</option>
+                <option value="glm-5.3-flash">GLM-5.3 Flash · быстрее</option>
+              </select>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m7 10 5 5 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </label>
+          </div>
           <div class="attachment-preview" id="attachmentPreview" hidden></div>
           <form class="composer" id="composer">
             <input id="imageInput" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
@@ -1226,6 +1347,30 @@
 
   <script>
     const VISION_MODEL = "glm-5.3-flash-uncensored";
+    const MODEL_STORAGE = "ero_selected_text_model";
+    const DEFAULT_TEXT_MODEL = "kyrune-mini-1.0-free";
+    const TEXT_MODELS = {
+      "kyrune-mini-1.0-free": {
+        label: "Kyrune Mini 1.0",
+        description: "Быстрые ответы. Отдельная квота 100 запросов в сутки на бесплатном аккаунте."
+      },
+      "euryale-70b-v2.3": {
+        label: "Euryale 70B v2.3",
+        description: "Специализация на ролевых диалогах и характерах персонажей. На Free: 10 запросов в сутки на аккаунт, общие с другими продвинутыми моделями."
+      },
+      "magnum-v4-70b-se": {
+        label: "Magnum v4 70B SE",
+        description: "Для художественной прозы, атмосферы и описаний. На Free: общий лимит 10 запросов в сутки на аккаунт."
+      },
+      "glm-5.3": {
+        label: "GLM-5.3",
+        description: "Универсальная модель для сложных инструкций и рассуждений. На Free: общий лимит 10 запросов в сутки на аккаунт."
+      },
+      "glm-5.3-flash": {
+        label: "GLM-5.3 Flash",
+        description: "Более быстрая универсальная модель. На Free: общий лимит 10 запросов в сутки на аккаунт."
+      }
+    };
     const IMAGE_MESSAGE_PREFIX = "ERO_IMAGE_V1:";
     const ERO_API_BASE = "https://br-divine-mud-bg4yk8bu-eroapi.compute.c-9.eu-central-1.aws.neon.tech";
     const SESSION_STORAGE = "ero_verify_session";
@@ -1244,6 +1389,13 @@
     const ageShade = document.getElementById("ageShade");
     const mobileHistoryShade = document.getElementById("mobileHistoryShade");
     const modelPill = document.getElementById("modelPill");
+    const modelSelect = document.getElementById("modelSelect");
+    const modelChoiceTitle = document.getElementById("modelChoiceTitle");
+    const modelChoiceDescription = document.getElementById("modelChoiceDescription");
+    const savedTextModel = localStorage.getItem(MODEL_STORAGE);
+    let selectedTextModel = Object.prototype.hasOwnProperty.call(TEXT_MODELS, savedTextModel)
+      ? savedTextModel
+      : DEFAULT_TEXT_MODEL;
     // ERO exclusively uses the server-side shared key pool.
     localStorage.removeItem("ero_kyrune_key");
     localStorage.removeItem("ero_use_shared_api");
@@ -1716,15 +1868,18 @@
       input.disabled = value;
       document.getElementById("attachButton").disabled = value;
       document.getElementById("imageInput").disabled = value;
+      modelSelect.disabled = value;
       if (!value) input.focus();
     }
     function updateModelLabel() {
+      const model = TEXT_MODELS[selectedTextModel] || TEXT_MODELS[DEFAULT_TEXT_MODEL];
       const hasImageContext = pendingImages.length > 0 || history.some(function(item) {
         return decodeStoredMessage(item.content).images.length > 0;
       });
-      modelPill.textContent = hasImageContext
-        ? "GLM Vision → Kyrune Mini · общий пул"
-        : "Kyrune Mini · общий пул ERO";
+      modelPill.textContent = model.label + (hasImageContext ? " + Vision" : "") + " · общий пул ERO";
+      modelChoiceTitle.textContent = model.label;
+      modelChoiceDescription.textContent = model.description;
+      modelSelect.value = selectedTextModel;
     }
 
     async function readStream(response, onText) {
@@ -1837,7 +1992,7 @@
           throw new Error("Последнее сообщение слишком длинное для одного запроса. Сократи его и попробуй снова.");
         }
         const chatPayload = {
-          model: "kyrune-mini-1.0-free",
+          model: selectedTextModel,
           messages: [{ role: "system", content: SYSTEM_PROMPT }].concat(recent),
           stream: false
         };
@@ -1884,6 +2039,18 @@
       }
     }
 
+    modelSelect.value = selectedTextModel;
+    modelSelect.addEventListener("change", function() {
+      const nextModel = modelSelect.value;
+      if (!Object.prototype.hasOwnProperty.call(TEXT_MODELS, nextModel)) {
+        modelSelect.value = selectedTextModel;
+        return;
+      }
+      selectedTextModel = nextModel;
+      try { localStorage.setItem(MODEL_STORAGE, selectedTextModel); } catch (_) {}
+      updateModelLabel();
+      showStatus("Новые ответы будут генерироваться моделью " + TEXT_MODELS[selectedTextModel].label + ".");
+    });
     document.getElementById("attachButton").addEventListener("click", function() {
       document.getElementById("imageInput").click();
     });
