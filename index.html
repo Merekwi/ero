@@ -1996,6 +1996,7 @@
     let currentUser = null;
     let cloudChats = [];
     let activeChatId = null;
+    let activeViewToken = 0;
     let isSending = false;
     let pendingImages = [];
 
@@ -2085,37 +2086,46 @@
       cloudChats = Array.isArray(data.chats) ? data.chats : [];
       renderChatList();
     }
-    async function createCloudChat(title) {
+    async function createCloudChat(title, activate) {
       const data = await apiRequest("/api/ero/chats", {
         method: "POST",
         body: JSON.stringify({ title: title || "Новый диалог" })
       });
-      activeChatId = data.chat.id;
-      saveActiveChatId();
+      const createdChatId = data.chat.id;
+      if (activate !== false) {
+        activeChatId = createdChatId;
+        saveActiveChatId();
+      }
       await refreshCloudChats();
-      return activeChatId;
+      return createdChatId;
     }
-    async function saveCloudMessage(role, content) {
+    async function saveCloudMessage(role, content, chatId) {
       if (!currentUser || !authToken) return true;
+      let destinationChatId = chatId || activeChatId;
       try {
-        if (!activeChatId) {
+        if (!destinationChatId) {
           const title = role === "user" ? (decodeStoredMessage(content).text || "Фото").slice(0, 58) : "Новый диалог";
-          await createCloudChat(title);
+          destinationChatId = await createCloudChat(title);
         }
-        await apiRequest("/api/ero/chats/" + encodeURIComponent(activeChatId) + "/messages", {
+        await apiRequest("/api/ero/chats/" + encodeURIComponent(destinationChatId) + "/messages", {
           method: "POST",
           body: JSON.stringify({ role: role, content: content })
         });
         await refreshCloudChats();
         return true;
       } catch (error) {
-        showStatus("Не удалось синхронизировать переписку: " + (error.message || "ошибка соединения"), true);
+        if (!chatId || activeChatId === destinationChatId) {
+          showStatus("Не удалось синхронизировать переписку: " + (error.message || "ошибка соединения"), true);
+        }
         return false;
       }
     }
     async function openCloudChat(id, closePanel) {
+      const viewToken = ++activeViewToken;
       try {
         const data = await apiRequest("/api/ero/chats/" + encodeURIComponent(id) + "/messages");
+        // Ignore a slow response when the user has already opened another chat.
+        if (viewToken !== activeViewToken) return;
         activeChatId = id;
         saveActiveChatId();
         history = (data.messages || []).map(function(message) {
@@ -2127,7 +2137,9 @@
         if (closePanel) mobileHistoryShade.classList.remove("open");
         showStatus("");
       } catch (error) {
-        showStatus("Не удалось открыть диалог: " + (error.message || "ошибка"), true);
+        if (viewToken === activeViewToken) {
+          showStatus("Не удалось открыть диалог: " + (error.message || "ошибка"), true);
+        }
       }
     }
     async function handleChatListClick(event) {
@@ -2158,6 +2170,7 @@
     }
     async function startNewChat() {
       if (!currentUser && history.length && !confirm("Очистить текущую переписку в этом браузере?")) return;
+      activeViewToken += 1;
       history = [];
       pendingImages = [];
       renderAttachmentPreview();
@@ -2520,10 +2533,17 @@
       }).filter(Boolean).slice(0, 2);
       if ((!text && !images.length) || isSending) return;
 
+      // Freeze the destination and conversation at send time. Never use the
+      // mutable global history/activeChatId after an async boundary.
+      const requestChatId = activeChatId;
+      const requestViewToken = activeViewToken;
+      const requestModel = selectedTextModel;
+      const requestUsesCloud = Boolean(currentUser && authToken);
+      const conversationHistory = history.slice();
       const messageText = text || (images.length > 1 ? "Посмотри, что изображено на этих фотографиях." : "Посмотри, что изображено на фотографии.");
       let storedContent = images.length ? encodeStoredMessage(messageText, images, "") : text;
-      const userMessageIndex = history.length;
-      history.push({ role: "user", content: storedContent });
+      conversationHistory.push({ role: "user", content: storedContent });
+      history = conversationHistory;
       saveHistory();
       render();
       input.value = "";
@@ -2538,35 +2558,57 @@
       chat.appendChild(row);
       const bubble = row.querySelector(".bubble");
       let answer = "";
+      let targetChatId = requestChatId;
+
+      function isRequestChatVisible() {
+        return (targetChatId && activeChatId === targetChatId) ||
+          (!targetChatId && activeChatId === requestChatId && activeViewToken === requestViewToken);
+      }
 
       try {
         if (images.length) {
-          showStatus("Фото отправлено в общий пул ERO для анализа…");
-          bubble.textContent = "Сначала изучу фотографию, затем продолжу наш разговор.";
+          if (isRequestChatVisible()) showStatus("Фото отправлено в общий пул ERO для анализа…");
+          if (isRequestChatVisible()) bubble.textContent = "Сначала изучу фотографию, затем продолжу наш разговор.";
           const imageDescription = await analyzeImages(images, messageText);
           storedContent = encodeStoredMessage(messageText, images, imageDescription);
-          history[userMessageIndex].content = storedContent;
-          saveHistory();
-          if (currentUser) await saveCloudMessage("user", storedContent);
-          showStatus("Фото распознано. Передаю описание основному собеседнику…");
-        } else if (currentUser) {
-          await saveCloudMessage("user", storedContent);
+          conversationHistory[conversationHistory.length - 1].content = storedContent;
+          if (isRequestChatVisible()) {
+            history = conversationHistory;
+            saveHistory();
+            showStatus("Фото распознано. Передаю описание основному собеседнику…");
+          }
         }
 
-        // Include all turns first. There is no message-count cap; only the
-        // provider context budget and API request byte budget can trim old turns.
-        const recent = history.map(function(item) {
+        // A brand-new cloud conversation is allocated for this request only.
+        // Creating it must not change the chat the user may have opened meanwhile.
+        if (requestUsesCloud && !targetChatId) {
+          const title = (decodeStoredMessage(storedContent).text || "Фото").slice(0, 58);
+          targetChatId = await createCloudChat(title, false);
+          if (activeViewToken === requestViewToken && activeChatId === requestChatId) {
+            activeChatId = targetChatId;
+            saveActiveChatId();
+          }
+          renderChatList();
+        }
+
+        if (requestUsesCloud && targetChatId) {
+          await saveCloudMessage("user", storedContent, targetChatId);
+        }
+
+        // Context is built from the captured conversation, not whichever chat
+        // happens to be visible while the provider is generating the answer.
+        const recent = conversationHistory.map(function(item) {
           return { role: item.role, content: toApiContent(item.content) };
         });
         const encoder = new TextEncoder();
         let contextChars = SYSTEM_PROMPT.length + recent.reduce(function(total, item) {
           return total + item.content.length;
         }, 0);
-        const modelContextCharLimit = selectedTextModel === DEFAULT_TEXT_MODEL ? 34000 : 16000;
+        const modelContextCharLimit = requestModel === DEFAULT_TEXT_MODEL ? 34000 : 16000;
         const baseRequest = {
           kind: "chat",
           payload: {
-            model: selectedTextModel,
+            model: requestModel,
             messages: [{ role: "system", content: SYSTEM_PROMPT }],
             stream: false
           }
@@ -2584,7 +2626,7 @@
           throw new Error("Последнее сообщение слишком длинное для одного запроса. Сократи его и попробуй снова.");
         }
         const chatPayload = {
-          model: selectedTextModel,
+          model: requestModel,
           messages: [{ role: "system", content: SYSTEM_PROMPT }].concat(recent),
           stream: false
         };
@@ -2606,24 +2648,51 @@
         bubble.textContent = "";
         await readStream(response, function(piece) {
           answer += piece;
-          bubble.textContent = answer;
-          scrollBottom();
+          // Do not write into or scroll a different conversation during streaming.
+          if (isRequestChatVisible() && requestViewToken === activeViewToken) {
+            bubble.textContent = answer;
+            scrollBottom();
+          }
         });
-        history.push({ role: "assistant", content: answer });
-        saveHistory();
-        if (currentUser) await saveCloudMessage("assistant", answer);
-        render();
-        updateModelLabel();
-        showStatus("");
+
+        conversationHistory.push({ role: "assistant", content: answer });
+        if (requestUsesCloud && targetChatId) {
+          const saved = await saveCloudMessage("assistant", answer, targetChatId);
+          if (activeChatId === targetChatId) {
+            if (saved) {
+              // Reload after saving so even a quick switch-away/switch-back
+              // cannot leave a stale copy of this chat on screen.
+              await openCloudChat(targetChatId, false);
+            } else {
+              history = conversationHistory;
+              saveHistory();
+              render();
+            }
+          }
+        } else if (activeViewToken === requestViewToken) {
+          history = conversationHistory;
+          saveHistory();
+          render();
+        }
+
+        if ((targetChatId && activeChatId === targetChatId) ||
+            (!requestUsesCloud && activeViewToken === requestViewToken)) {
+          updateModelLabel();
+          showStatus("");
+        }
       } catch (error) {
         row.remove();
-        saveHistory();
-        render();
-        const message = (error && error.message) || "Неизвестная ошибка";
-        if (message === "Failed to fetch" || message.includes("NetworkError")) {
-          showStatus("Не удалось связаться с сервером ERO. Проверь соединение и попробуй ещё раз.", true);
-        } else {
-          showStatus(message, true);
+        if ((targetChatId && activeChatId === targetChatId) ||
+            (!requestUsesCloud && activeViewToken === requestViewToken)) {
+          history = conversationHistory;
+          saveHistory();
+          render();
+          const message = (error && error.message) || "Неизвестная ошибка";
+          if (message === "Failed to fetch" || message.includes("NetworkError")) {
+            showStatus("Не удалось связаться с сервером ERO. Проверь соединение и попробуй ещё раз.", true);
+          } else {
+            showStatus(message, true);
+          }
         }
       } finally {
         setBusy(false);
