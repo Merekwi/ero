@@ -4,151 +4,37 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#18181b">
-  <meta name="description" content="Поддержи ERO: добавь API-ключ в общий пул вычислений.">
-  <title>Поддержать ERO · пул API-ключей</title>
+  <meta name="description" content="Подключение личного API-ключа ERO.">
+  <title>Личный API-ключ · ERO</title>
   <style>
-    :root{color-scheme:dark;--bg:#18181b;--panel:#222126;--panel2:#292630;--line:#3a3541;--text:#f4f0f7;--muted:#aaa2b2;--accent:#c6a5e8;--accent2:#a77acb;--danger:#f0a0aa;--good:#a8d7b4}
-    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -20%,#9b69bf27,transparent 45%),var(--bg);color:var(--text);font:15px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
-    .wrap{width:min(100% - 32px,720px);margin:0 auto;padding:42px 0 64px}.brand{display:flex;align-items:center;gap:12px;margin-bottom:32px}.mark{width:42px;height:42px;display:grid;place-items:center;border:1px solid #c6a5e855;border-radius:14px;background:linear-gradient(145deg,#eadcf7,#a77acb);color:#25172e;font-size:23px;font-weight:850}.brand b{font-size:19px;letter-spacing:-.6px}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:1.6px;text-transform:uppercase}
-    .eyebrow{color:var(--accent);font-size:10px;font-weight:750;letter-spacing:1.8px;text-transform:uppercase}.hero h1{max-width:620px;margin:9px 0 12px;font-size:clamp(30px,6vw,43px);line-height:1.12;letter-spacing:-1.6px}.hero p{max-width:610px;margin:0;color:var(--muted);font-size:14px}
-    .card{margin-top:26px;padding:24px;border:1px solid var(--line);border-radius:19px;background:linear-gradient(145deg,#26232d,#201e25);box-shadow:0 18px 60px #0003}.card h2{margin:0 0 4px;font-size:18px}.sub{margin:0 0 18px;color:var(--muted);font-size:12px}
-    label{display:block;margin:15px 0 7px;color:#ded6e5;font-size:12px;font-weight:650}.field{width:100%;min-height:43px;padding:11px 12px;border:1px solid var(--line);border-radius:11px;background:#17151b;color:var(--text);font:inherit;font-size:13px;outline:none}.field:focus{border-color:#a780c7;box-shadow:0 0 0 3px #a780c71c}input[type=password]{letter-spacing:.3px}
-    .checkgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:8px}.check{display:flex;gap:9px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:11px;background:#ffffff05}.check input{margin-top:4px;accent-color:#ba95dd}.check b{display:block;font-size:12px}.check small{display:block;margin-top:2px;color:var(--muted);font-size:10px}
-    .note{margin:17px 0;padding:13px 14px;border:1px solid #a77acb38;border-radius:12px;background:#a77acb0d;color:#c5bbce;font-size:11px;line-height:1.65}.note strong{color:#eadcf6}
-    .actions{display:flex;gap:10px;align-items:center;margin-top:17px}.btn{min-height:42px;padding:0 17px;border:0;border-radius:11px;background:linear-gradient(135deg,#e5d4f4,#b48bd5);color:#24182c;font:inherit;font-size:12px;font-weight:800;cursor:pointer}.btn:disabled{opacity:.55;cursor:wait}.ghost{min-height:40px;padding:0 13px;border:1px solid var(--line);border-radius:10px;color:#ded3e8;background:#ffffff06;font:inherit;font-size:11px;cursor:pointer}
-    .status{display:none;margin-top:14px;padding:12px 13px;border-radius:11px;background:#ffffff08;color:#d9d0df;font-size:12px;overflow-wrap:anywhere}.status.show{display:block}.status.error{border:1px solid #e78d9b55;color:#f2b5bd}.status.success{border:1px solid #91c9a355;color:#b9e2c3}
-    .tokenbox{display:none;margin-top:15px;padding:14px;border:1px solid #a77acb66;border-radius:12px;background:#17131d}.tokenbox.show{display:block}.tokenbox code{display:block;margin:8px 0;word-break:break-all;color:#eadcf6;font-size:12px}.small{color:var(--muted);font-size:10px}.divider{height:1px;margin:24px 0;background:#ffffff12}.back{display:inline-block;margin-top:24px;color:#c4a4e1;text-decoration:none;font-size:12px}.back:hover{text-decoration:underline}
-    .honeypot{position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden}
-    @media(max-width:560px){.wrap{padding-top:27px}.card{padding:18px}.checkgrid{grid-template-columns:1fr}.actions{align-items:stretch;flex-direction:column}.btn,.ghost{width:100%}}
+    :root{color-scheme:dark;--bg:#18181b;--panel:#222126;--line:#3a3541;--text:#f4f0f7;--muted:#aaa2b2;--accent:#c6a5e8}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% -20%,#9b69bf27,transparent 45%),var(--bg);color:var(--text);font:15px/1.65 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+    main{width:min(100%,620px);padding:30px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,#26232d,#201e25);box-shadow:0 18px 60px #0003}
+    .mark{width:44px;height:44px;display:grid;place-items:center;margin-bottom:24px;border:1px solid #c6a5e855;border-radius:14px;background:linear-gradient(145deg,#eadcf7,#a77acb);color:#25172e;font-size:23px;font-weight:850}
+    .eyebrow{color:var(--accent);font-size:10px;font-weight:750;letter-spacing:1.8px;text-transform:uppercase}
+    h1{margin:9px 0 12px;font-size:clamp(28px,5vw,39px);line-height:1.15;letter-spacing:-1.3px}
+    p{margin:0 0 15px;color:var(--muted);font-size:14px}
+    ol{margin:20px 0;padding-left:22px;color:#e3dce9;font-size:13px}
+    li{padding:5px 0}
+    .note{margin:20px 0;padding:13px 15px;border:1px solid #a77acb38;border-radius:12px;background:#a77acb0d;color:#c5bbce;font-size:12px}
+    a{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 17px;border-radius:11px;background:linear-gradient(135deg,#e5d4f4,#b48bd5);color:#24182c;text-decoration:none;font-size:12px;font-weight:800}
+    @media(max-width:520px){main{padding:22px}}
   </style>
 </head>
 <body>
-  <main class="wrap">
-    <div class="brand"><div class="mark">✦</div><div><b>ERO</b><small>community compute pool</small></div></div>
-    <section class="hero">
-      <div class="eyebrow">Вклад сообщества</div>
-      <h1>Помоги ERO отвечать чаще</h1>
-      <p>Добавь API-ключ в общий пул. Когда одному ключу не хватает дневной квоты, ERO проверит следующий и продолжит запрос. Переключение происходит только после подтверждённой ошибки исчерпания квоты.</p>
-    </section>
-    <section class="card">
-      <h2>Передать API-ключ</h2>
-      <p class="sub">Сейчас принимаются ключи Kyrune. Список провайдеров можно расширять по мере подключения новых систем.</p>
-      <form id="donateForm">
-        <label for="provider">Провайдер</label>
-        <select class="field" id="provider" name="provider" required>
-          <option value="kyrune">Kyrune</option>
-        </select>
-        <label for="apiKey">API-ключ Kyrune</label>
-        <input class="field" id="apiKey" name="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="Вставь API-ключ" required minlength="12" maxlength="512">
-        <label for="label">Подпись (необязательно)</label>
-        <input class="field" id="label" name="label" maxlength="48" placeholder="Например, «ключ от сообщества»">
-        <label>Для каких моделей разрешаешь использовать ключ</label>
-        <div class="checkgrid">
-          <label class="check"><input type="checkbox" name="modelIds" value="kyrune-mini-1.0-free" checked><span><b>Kyrune Mini 1.0</b><small>Быстрые текстовые диалоги · 100 запросов/день на Free</small></span></label>
-          <label class="check"><input type="checkbox" name="modelIds" value="euryale-70b-v2.3"><span><b>Euryale 70B v2.3</b><small>Ролевые диалоги и характер персонажей</small></span></label>
-          <label class="check"><input type="checkbox" name="modelIds" value="magnum-v4-70b-se"><span><b>Magnum v4 70B SE</b><small>Художественная проза и атмосферные сцены</small></span></label>
-          <label class="check"><input type="checkbox" name="modelIds" value="glm-5.3"><span><b>GLM-5.3</b><small>Универсальная модель с рассуждениями</small></span></label>
-          <label class="check"><input type="checkbox" name="modelIds" value="glm-5.3-flash"><span><b>GLM-5.3 Flash</b><small>Более быстрая универсальная модель</small></span></label>
-          <label class="check"><input type="checkbox" name="modelIds" value="glm-5.3-flash-uncensored" checked><span><b>GLM-5.3 Flash Uncensored</b><small>Анализ и описание изображений</small></span></label>
-        </div>
-        <div class="honeypot" aria-hidden="true"><label for="website">Website</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
-        <div class="note"><strong>Важно:</strong> после отправки ключ будет использоваться сервером ERO для обработки запросов других пользователей. Он хранится в зашифрованном виде и не показывается в интерфейсе. Отмечай только те модели, для которых действительно разрешаешь использовать ключ. Дневные лимиты Kyrune общие для всех твоих API-ключей одного аккаунта. Ты можешь отозвать пожертвование ниже или отозвать ключ у провайдера.</div>
-        <div class="actions"><button class="btn" id="submitBtn" type="submit">Добавить ключ в пул</button></div>
-        <div class="status" id="donateStatus" role="status" aria-live="polite"></div>
-        <div class="tokenbox" id="tokenBox">
-          <strong>Ключ добавлен</strong>
-          <p class="small">Сохрани этот токен. Он нужен, чтобы удалить ключ из пула. После закрытия страницы восстановить его нельзя.</p>
-          <code id="manageToken"></code>
-          <button class="ghost" type="button" id="copyToken">Скопировать токен удаления</button>
-        </div>
-      </form>
-      <div class="divider"></div>
-      <h2>Отозвать свой ключ</h2>
-      <p class="sub">Введи токен удаления, который был показан после отправки API-ключа.</p>
-      <form id="revokeForm">
-        <label for="revokeToken">Токен удаления</label>
-        <input class="field" id="revokeToken" autocomplete="off" spellcheck="false" placeholder="Токен из подтверждения">
-        <div class="actions"><button class="ghost" id="revokeBtn" type="submit">Удалить мой ключ из пула</button></div>
-        <div class="status" id="revokeStatus" role="status" aria-live="polite"></div>
-      </form>
-    </section>
-    <a class="back" href="./">← Вернуться в ERO</a>
+  <main>
+    <div class="mark">✦</div>
+    <div class="eyebrow">ERO · настройки</div>
+    <h1>Теперь каждый использует свой API-ключ</h1>
+    <p>Общий пул ключей отключён. Чтобы запросы шли через твой аккаунт провайдера, добавь личный ключ в настройках ERO.</p>
+    <ol>
+      <li>Вернись в ERO и войди через NettleGroup Verify.</li>
+      <li>Нажми значок настроек <strong>⚙</strong> в правом верхнем углу.</li>
+      <li>Вставь свой API-ключ Kyrune и нажми «Сохранить ключ».</li>
+      <li>Начни диалог. Ключ будет использоваться только для твоих запросов.</li>
+    </ol>
+    <div class="note">Ключ хранится на сервере в зашифрованном виде. ERO показывает только последние четыре символа и никогда не возвращает полный ключ в браузер.</div>
+    <a href="./">Вернуться в ERO</a>
   </main>
-  <script>
-    const API_BASE = "https://br-divine-mud-bg4yk8bu-eroapi.compute.c-9.eu-central-1.aws.neon.tech";
-    const form = document.getElementById("donateForm");
-    const submitBtn = document.getElementById("submitBtn");
-    const donateStatus = document.getElementById("donateStatus");
-    const tokenBox = document.getElementById("tokenBox");
-    const manageToken = document.getElementById("manageToken");
-    let currentManageToken = "";
-    function showStatus(node, message, isError) {
-      node.textContent = message;
-      node.className = "status show" + (isError ? " error" : " success");
-    }
-    form.addEventListener("submit", async event => {
-      event.preventDefault();
-      const apiKey = document.getElementById("apiKey").value.trim();
-      const modelIds = Array.from(form.querySelectorAll('input[name="modelIds"]:checked')).map(item => item.value);
-      if (!apiKey) return showStatus(donateStatus, "Вставь API-ключ.", true);
-      if (!modelIds.length) return showStatus(donateStatus, "Выбери хотя бы одну модель.", true);
-      submitBtn.disabled = true;
-      tokenBox.classList.remove("show");
-      showStatus(donateStatus, "Отправляю ключ в зашифрованный пул…", false);
-      try {
-        const response = await fetch(API_BASE + "/api/ero/key-donations", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "Accept": "application/json" },
-          body: JSON.stringify({
-            provider: document.getElementById("provider").value,
-            apiKey,
-            label: document.getElementById("label").value,
-            modelIds,
-            website: document.getElementById("website").value
-          })
-        });
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(data?.error?.message || "Не удалось добавить ключ: " + response.status);
-        currentManageToken = data.manageToken || "";
-        manageToken.textContent = currentManageToken;
-        tokenBox.classList.toggle("show", !!currentManageToken);
-        document.getElementById("apiKey").value = "";
-        showStatus(donateStatus, "Ключ сохранён. Отдельно для каждой модели он будет использоваться только после проверки реальным запросом.", false);
-        form.querySelectorAll('input[name="modelIds"]').forEach(item => item.checked = true);
-      } catch (error) {
-        showStatus(donateStatus, error.message || "Ошибка соединения.", true);
-      } finally {
-        submitBtn.disabled = false;
-      }
-    });
-    document.getElementById("copyToken").addEventListener("click", async () => {
-      if (!currentManageToken) return;
-      try {
-        await navigator.clipboard.writeText(currentManageToken);
-        document.getElementById("copyToken").textContent = "Токен скопирован";
-      } catch (_) {
-        showStatus(donateStatus, "Скопируй токен вручную из поля выше.", true);
-      }
-    });
-    document.getElementById("revokeForm").addEventListener("submit", async event => {
-      event.preventDefault();
-      const token = document.getElementById("revokeToken").value.trim();
-      const button = document.getElementById("revokeBtn");
-      const status = document.getElementById("revokeStatus");
-      if (!token) return showStatus(status, "Вставь токен удаления.", true);
-      button.disabled = true;
-      try {
-        const response = await fetch(API_BASE + "/api/ero/key-donations/" + encodeURIComponent(token), { method: "DELETE", headers: { "Accept": "application/json" } });
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(data?.error?.message || "Не удалось удалить ключ: " + response.status);
-        showStatus(status, "Ключ " + (data.fingerprint || "") + " отключён и удалён из рабочего пула.", false);
-        document.getElementById("revokeToken").value = "";
-      } catch (error) {
-        showStatus(status, error.message || "Ошибка соединения.", true);
-      } finally {
-        button.disabled = false;
-      }
-    });
-  </script>
 </body>
 </html>
