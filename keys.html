@@ -44,11 +44,15 @@
         <input class="field" id="label" name="label" maxlength="48" placeholder="Например, «ключ от сообщества»">
         <label>Для каких моделей разрешаешь использовать ключ</label>
         <div class="checkgrid">
-          <label class="check"><input type="checkbox" name="modelIds" value="kyrune-mini-1.0-free" checked><span><b>Kyrune Mini 1.0</b><small>Обычные текстовые диалоги</small></span></label>
-          <label class="check"><input type="checkbox" name="modelIds" value="glm-5.3-flash-uncensored" checked><span><b>GLM-5.3 Flash Uncensored</b><small>Чтение и описание изображений</small></span></label>
+          <label class="check"><input type="checkbox" name="modelIds" value="kyrune-mini-1.0-free" checked><span><b>Kyrune Mini 1.0</b><small>Быстрые текстовые диалоги · 100 запросов/день на Free</small></span></label>
+          <label class="check"><input type="checkbox" name="modelIds" value="euryale-70b-v2.3"><span><b>Euryale 70B v2.3</b><small>Ролевые диалоги и характер персонажей</small></span></label>
+          <label class="check"><input type="checkbox" name="modelIds" value="magnum-v4-70b-se"><span><b>Magnum v4 70B SE</b><small>Художественная проза и атмосферные сцены</small></span></label>
+          <label class="check"><input type="checkbox" name="modelIds" value="glm-5.3"><span><b>GLM-5.3</b><small>Универсальная модель с рассуждениями</small></span></label>
+          <label class="check"><input type="checkbox" name="modelIds" value="glm-5.3-flash"><span><b>GLM-5.3 Flash</b><small>Более быстрая универсальная модель</small></span></label>
+          <label class="check"><input type="checkbox" name="modelIds" value="glm-5.3-flash-uncensored" checked><span><b>GLM-5.3 Flash Uncensored</b><small>Анализ и описание изображений</small></span></label>
         </div>
         <div class="honeypot" aria-hidden="true"><label for="website">Website</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
-        <div class="note"><strong>Важно:</strong> после отправки ключ будет использоваться сервером ERO для обработки запросов других пользователей. Он хранится в зашифрованном виде и не показывается в интерфейсе. Не отправляй ключ, который даёт доступ к другим твоим сервисам или платежам. Ты можешь отозвать пожертвование ниже или отозвать ключ у провайдера.</div>
+        <div class="note"><strong>Важно:</strong> после отправки ключ будет использоваться сервером ERO для обработки запросов других пользователей. Он хранится в зашифрованном виде и не показывается в интерфейсе. Отмечай только те модели, для которых действительно разрешаешь использовать ключ. Дневные лимиты Kyrune общие для всех твоих API-ключей одного аккаунта. Ты можешь отозвать пожертвование ниже или отозвать ключ у провайдера.</div>
         <div class="actions"><button class="btn" id="submitBtn" type="submit">Добавить ключ в пул</button></div>
         <div class="status" id="donateStatus" role="status" aria-live="polite"></div>
         <div class="tokenbox" id="tokenBox">
