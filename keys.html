@@ -19,6 +19,15 @@
     .status{display:none;margin-top:14px;padding:12px 13px;border-radius:11px;background:#ffffff08;color:#d9d0df;font-size:12px;overflow-wrap:anywhere}.status.show{display:block}.status.error{border:1px solid #e78d9b55;color:#f2b5bd}.status.success{border:1px solid #91c9a355;color:#b9e2c3}
     .tokenbox{display:none;margin-top:15px;padding:14px;border:1px solid #a77acb66;border-radius:12px;background:#17131d}.tokenbox.show{display:block}.tokenbox code{display:block;margin:8px 0;word-break:break-all;color:#eadcf6;font-size:12px}.small{color:var(--muted);font-size:10px}.divider{height:1px;margin:24px 0;background:#ffffff12}.back{display:inline-block;margin-top:24px;color:#c4a4e1;text-decoration:none;font-size:12px}.back:hover{text-decoration:underline}
     .honeypot{position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden}
+
+    .pool-list{margin-top:22px;display:grid;gap:10px}
+    .pool-key{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px 15px;border:1px solid var(--line);border-radius:13px;background:#ffffff05}
+    .pool-key b{display:block;font-size:12px;letter-spacing:.2px}
+    .pool-key small{display:block;margin-top:4px;color:var(--muted);font-size:10px;overflow-wrap:anywhere}
+    .pool-state{white-space:nowrap;padding:5px 8px;border:1px solid #91c9a355;border-radius:999px;color:#b9e2c3;font-size:10px;font-weight:750}
+    .pool-state.warn{border-color:#e3b87866;color:#edc58e}
+    .pool-meta{margin-top:16px;padding:13px 14px;border:1px solid #a77acb38;border-radius:12px;background:#a77acb0d;color:#c5bbce;font-size:11px;line-height:1.6}
+    @media(max-width:560px){.pool-key{grid-template-columns:1fr;gap:8px}.pool-state{justify-self:start}}
     .paused{margin:18px 0 0;padding:14px 16px;border:1px solid #d5ad7255;border-radius:13px;background:#d5ad720d;color:#e5c99c;font-size:12px;line-height:1.6}.paused strong{display:block;margin-bottom:3px;color:#f0d7ae}
     @media(max-width:560px){.wrap{padding-top:27px}.card{padding:18px}.checkgrid{grid-template-columns:1fr}.actions{align-items:stretch;flex-direction:column}.btn,.ghost{width:100%}}
   </style>
@@ -32,6 +41,20 @@
       <p>Страница для добровольцев, которые хотят поддержать развитие ERO. Здесь собраны настройки вклада и доступных моделей.</p>
     </section>
     <div class="paused" role="status"><strong>Интерфейс восстановлен, приём временно приостановлен</strong>Форма сейчас работает только как экран настроек. Введённые ключи не отправляются и не сохраняются. Приём можно подключить после выбора провайдера, который разрешает серверное обслуживание нескольких пользователей.</div>
+
+    <section class="card" aria-labelledby="savedPoolTitle">
+      <h2 id="savedPoolTitle">Сохранённые ключи · 5 записей</h2>
+      <p class="sub">Список ранее добавленных ключей. Секретные значения скрыты, показаны только отпечатки и состояние записей.</p>
+      <div class="pool-list">
+        <div class="pool-key"><div><b>Ключ · 96eb…0fb2</b><small>6 моделей · 43 использования · последняя ошибка не зарегистрирована</small></div><span class="pool-state">В базе: active</span></div>
+        <div class="pool-key"><div><b>Ключ · df1e…e37c</b><small>6 моделей · 37 использований · последняя ошибка: HTTP 403 от провайдера</small></div><span class="pool-state warn">В базе: active</span></div>
+        <div class="pool-key"><div><b>Ключ · c4c4…09fc</b><small>6 моделей · 37 использований · последняя ошибка: HTTP 403 от провайдера</small></div><span class="pool-state warn">В базе: active</span></div>
+        <div class="pool-key"><div><b>Ключ · 485f…72dc</b><small>6 моделей · 33 использования · последняя ошибка: HTTP 403 от провайдера</small></div><span class="pool-state warn">В базе: active</span></div>
+        <div class="pool-key"><div><b>Ключ · b6c1…9924</b><small>6 моделей · 33 использования · последняя ошибка: HTTP 403 от провайдера</small></div><span class="pool-state warn">В базе: active</span></div>
+      </div>
+      <div class="pool-meta"><strong>Важно:</strong> все пять записей сохранены в базе данных. Статус «active» означает состояние записи в базе, а не успешную проверку квоты у провайдера. Текущие запросы публичного чата пока не используют этот список.</div>
+    </section>
+
     <section class="card">
       <h2>Передать API-ключ</h2>
       <p class="sub">Сейчас принимаются ключи Kyrune. Список провайдеров можно расширять по мере подключения новых систем.</p>
