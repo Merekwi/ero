@@ -2898,7 +2898,7 @@
       event.preventDefault();
       const apiKey = apiKeyInput.value.trim();
       const saveButton = document.getElementById("saveApiKey");
-      if (apiKey.length < 12 || apiKey.length > 512 || /[\\r\\n\\s]/.test(apiKey)) {
+      if (apiKey.length < 12 || apiKey.length > 512 || /[\r\n\s]/.test(apiKey)) {
         apiKeyStatus.dataset.state = "error";
         apiKeyStatus.textContent = "Проверь ключ: он должен быть одной строкой длиной от 12 до 512 символов.";
         return;
