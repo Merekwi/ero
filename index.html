@@ -1237,7 +1237,7 @@
         </div>
         <p>Без входа история хранится в браузере. Войди через Verify, чтобы синхронизировать диалоги между устройствами.</p>
       </div>
-      <div class="sidebar-foot"><span>ero · personal chat</span><span class="version">v2.2</span></div>
+      <div class="sidebar-foot"><span>ero · personal chat</span><span class="version">v2.3</span></div>
     </aside>
 
     <section class="workspace">
@@ -1971,10 +1971,11 @@
         let contextChars = SYSTEM_PROMPT.length + recent.reduce(function(total, item) {
           return total + item.content.length;
         }, 0);
+        const modelContextCharLimit = selectedTextModel === DEFAULT_TEXT_MODEL ? 34000 : 16000;
         const baseRequest = {
           kind: "chat",
           payload: {
-            model: "kyrune-mini-1.0-free",
+            model: selectedTextModel,
             messages: [{ role: "system", content: SYSTEM_PROMPT }],
             stream: false
           }
@@ -1983,12 +1984,12 @@
         recent.forEach(function(item) {
           contextBytes += encoder.encode(JSON.stringify(item)).length + 1;
         });
-        while (recent.length > 1 && (contextChars > 34000 || contextBytes > 450000)) {
+        while (recent.length > 1 && (contextChars > modelContextCharLimit || contextBytes > 450000)) {
           const removed = recent.shift();
           contextChars -= removed.content.length;
           contextBytes -= encoder.encode(JSON.stringify(removed)).length + 1;
         }
-        if (contextChars > 34000 || contextBytes > 450000) {
+        if (contextChars > modelContextCharLimit || contextBytes > 450000) {
           throw new Error("Последнее сообщение слишком длинное для одного запроса. Сократи его и попробуй снова.");
         }
         const chatPayload = {
