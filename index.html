@@ -1790,6 +1790,13 @@
       }
     }
 
+    .api-settings-dialog{width:min(100%,480px)}
+    .api-settings-dialog .field{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px}
+    .api-key-security{margin-bottom:16px}
+    .api-settings-close-row{justify-content:flex-end;margin-top:12px}
+    #apiKeyStatus[data-state="error"]{border-color:#e78d9b55;color:#f0b5be}
+    #apiKeyStatus[data-state="success"]{border-color:#91c9a355;color:#b9e2c3}
+    #removeApiKey[hidden]{display:none}
   </style>
 </head>
 <body>
@@ -1846,7 +1853,7 @@
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
             Новый диалог
           </button>
-          <a class="settings-btn" href="./keys.html" title="Добавить ключ в общий пул" aria-label="Поддержать ERO" style="text-decoration:none;font-size:17px">✦</a>
+          <button class="settings-btn" id="settingsButton" type="button" title="Настройки API" aria-label="Настройки API">⚙</button>
         </div>
       </header>
 
@@ -1931,6 +1938,27 @@
     </div>
   </div>
 
+  <div class="shade" id="settingsShade" role="dialog" aria-modal="true" aria-labelledby="apiSettingsTitle">
+    <div class="dialog api-settings-dialog">
+      <div class="dialog-mark">⌘</div>
+      <h2 id="apiSettingsTitle">Настройки API</h2>
+      <p>Подключи свой личный API-ключ Kyrune. Запросы будут выполняться с использованием твоего аккаунта провайдера.</p>
+      <div class="note" id="apiKeyStatus" role="status" aria-live="polite">Проверяю состояние ключа…</div>
+      <form id="apiKeyForm">
+        <label class="field-label" for="userApiKeyInput">API-ключ Kyrune</label>
+        <input class="field" id="userApiKeyInput" type="password" autocomplete="new-password" spellcheck="false" placeholder="Вставь личный API-ключ" minlength="12" maxlength="512">
+        <div class="note api-key-security">Ключ отправляется по защищённому соединению и хранится на сервере в зашифрованном виде. После сохранения его нельзя посмотреть в браузере. Для смены ключа просто вставь новый.</div>
+        <div class="dialog-actions">
+          <button class="secondary" id="removeApiKey" type="button" hidden>Удалить ключ</button>
+          <button class="primary" id="saveApiKey" type="submit">Сохранить ключ</button>
+        </div>
+      </form>
+      <div class="dialog-actions api-settings-close-row">
+        <button class="secondary" id="closeSettings" type="button">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
   <div class="image-viewer" id="imageViewer" hidden role="dialog" aria-modal="true" aria-label="Просмотр изображения">
     <button class="image-viewer-close" id="closeImageViewer" type="button" aria-label="Закрыть">×</button>
     <img id="imageViewerImage" alt="Увеличенное изображение">
@@ -1943,23 +1971,23 @@
     const TEXT_MODELS = {
       "kyrune-mini-1.0-free": {
         label: "Kyrune Mini 1.0",
-        description: "Быстрые ответы. Отдельная квота 100 запросов в сутки на бесплатном аккаунте."
+        description: "Быстрая универсальная модель. Доступность зависит от лимита твоего аккаунта Kyrune."
       },
       "euryale-70b-v2.3": {
         label: "Euryale 70B v2.3",
-        description: "Специализация на ролевых диалогах и характерах персонажей. На Free: 10 запросов в сутки на аккаунт, общие с другими продвинутыми моделями."
+        description: "Специализация на диалогах, ролевых сценариях и характерах персонажей."
       },
       "magnum-v4-70b-se": {
         label: "Magnum v4 70B SE",
-        description: "Для художественной прозы, атмосферы и описаний. На Free: общий лимит 10 запросов в сутки на аккаунт."
+        description: "Для художественной прозы, атмосферы и выразительных описаний."
       },
       "glm-5.3": {
         label: "GLM-5.3",
-        description: "Универсальная модель для сложных инструкций и рассуждений. На Free: общий лимит 10 запросов в сутки на аккаунт."
+        description: "Универсальная модель для сложных инструкций и рассуждений."
       },
       "glm-5.3-flash": {
         label: "GLM-5.3 Flash",
-        description: "Более быстрая универсальная модель. На Free: общий лимит 10 запросов в сутки на аккаунт."
+        description: "Более быстрая универсальная модель для повседневных задач."
       }
     };
     const IMAGE_MESSAGE_PREFIX = "ERO_IMAGE_V1:";
@@ -1987,10 +2015,12 @@
     let selectedTextModel = Object.prototype.hasOwnProperty.call(TEXT_MODELS, savedTextModel)
       ? savedTextModel
       : DEFAULT_TEXT_MODEL;
-    // ERO exclusively uses the server-side shared key pool.
+    // API secrets are stored server-side per account; never persist them in browser storage.
     localStorage.removeItem("ero_kyrune_key");
     localStorage.removeItem("ero_use_shared_api");
     localStorage.removeItem("ero_kyrune_model");
+    let personalApiKeyConfigured = false;
+    let personalApiKeyMetadata = null;
     let history = loadHistory();
     let authToken = localStorage.getItem(SESSION_STORAGE) || "";
     let currentUser = null;
@@ -2029,8 +2059,32 @@
       if (config.body && !config.headers["Content-Type"]) config.headers["Content-Type"] = "application/json";
       const response = await fetch(ERO_API_BASE + path, config);
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || "Ошибка API: " + response.status);
+      if (!response.ok) {
+        const detail = data.error && typeof data.error === "object" ? data.error.message : data.error;
+        throw new Error(typeof detail === "string" && detail ? detail : (data.message || "Ошибка API: " + response.status));
+      }
       return data;
+    }
+    async function refreshApiKeySettings() {
+      if (!authToken || !currentUser) {
+        personalApiKeyConfigured = false;
+        personalApiKeyMetadata = null;
+      } else {
+        const data = await apiRequest("/api/ero/settings/api-key");
+        personalApiKeyConfigured = data.configured === true;
+        personalApiKeyMetadata = personalApiKeyConfigured ? data : null;
+      }
+      const status = document.getElementById("apiKeyStatus");
+      const removeButton = document.getElementById("removeApiKey");
+      if (status) {
+        status.dataset.state = personalApiKeyConfigured ? "success" : "";
+        status.textContent = personalApiKeyConfigured
+          ? "Ключ подключён: ••••" + (personalApiKeyMetadata.keyLast4 || "••••") + ". Он используется только для запросов твоего аккаунта."
+          : "Личный ключ пока не добавлен. Войди через NettleGroup Verify и сохрани свой ключ Kyrune.";
+      }
+      if (removeButton) removeButton.hidden = !personalApiKeyConfigured;
+      updateModelLabel();
+      return personalApiKeyConfigured;
     }
     function updateAccountUI() {
       const button = document.getElementById("authButton");
@@ -2215,7 +2269,10 @@
       authToken = localStorage.getItem(SESSION_STORAGE) || "";
       if (!authToken) {
         currentUser = null;
+        personalApiKeyConfigured = false;
+        personalApiKeyMetadata = null;
         updateAccountUI();
+        updateModelLabel();
         renderChatList();
         return;
       }
@@ -2223,6 +2280,12 @@
         const me = await apiRequest("/api/ero/me");
         currentUser = me.user;
         updateAccountUI();
+        try { await refreshApiKeySettings(); }
+        catch (settingsError) {
+          personalApiKeyConfigured = false;
+          personalApiKeyMetadata = null;
+          showStatus("Не удалось загрузить настройки личного ключа: " + (settingsError.message || "ошибка"), true);
+        }
         await refreshCloudChats();
         const savedActive = localStorage.getItem(activeChatStorageKey());
         if (savedActive && cloudChats.some(function(item) { return item.id === savedActive; })) {
@@ -2377,7 +2440,7 @@
         : "Пользователь прикрепил изображение, но его описание пока недоступно.";
       return [parsed.text, caption].filter(Boolean).join("\n\n");
     }
-    async function analyzeImages(images, question) {
+    async function analyzeImages(images, question, sessionToken) {
       if (!Array.isArray(images) || !images.length) return "";
       const content = [{
         type: "text",
@@ -2397,7 +2460,7 @@
       };
       const response = await fetch(PUBLIC_API_URL, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        headers: { "Content-Type": "application/json", "Accept": "application/json", "Authorization": "Bearer " + sessionToken },
         body: JSON.stringify({ kind: "vision", payload: visionPayload })
       });
       const data = await response.json().catch(function() { return {}; });
@@ -2480,7 +2543,8 @@
       const hasImageContext = pendingImages.length > 0 || history.some(function(item) {
         return decodeStoredMessage(item.content).images.length > 0;
       });
-      modelPill.textContent = model.label + (hasImageContext ? " + Vision" : "") + " · общий пул ERO";
+      const apiSource = personalApiKeyConfigured ? "личный ключ" : (currentUser ? "добавь ключ" : "нужен вход");
+      modelPill.textContent = model.label + (hasImageContext ? " + Vision" : "") + " · " + apiSource;
       modelChoiceTitle.textContent = model.label;
       modelChoiceDescription.textContent = model.description;
       modelSelect.value = selectedTextModel;
@@ -2532,13 +2596,22 @@
         return typeof item === "string" ? item : item.dataUrl;
       }).filter(Boolean).slice(0, 2);
       if ((!text && !images.length) || isSending) return;
+      if (!currentUser || !authToken) {
+        showStatus("Войди через NettleGroup Verify, чтобы использовать личный API-ключ.", true);
+        return;
+      }
+      if (!personalApiKeyConfigured) {
+        showStatus("Сначала добавь свой API-ключ в настройках ERO.", true);
+        document.getElementById("settingsShade").classList.add("open");
+        return;
+      }
 
-      // Freeze the destination and conversation at send time. Never use the
-      // mutable global history/activeChatId after an async boundary.
+      // Freeze the destination, session and conversation at send time.
       const requestChatId = activeChatId;
       const requestViewToken = activeViewToken;
       const requestModel = selectedTextModel;
-      const requestUsesCloud = Boolean(currentUser && authToken);
+      const requestAuthToken = authToken;
+      const requestUsesCloud = true;
       const conversationHistory = history.slice();
       const messageText = text || (images.length > 1 ? "Посмотри, что изображено на этих фотографиях." : "Посмотри, что изображено на фотографии.");
       let storedContent = images.length ? encodeStoredMessage(messageText, images, "") : text;
@@ -2567,9 +2640,9 @@
 
       try {
         if (images.length) {
-          if (isRequestChatVisible()) showStatus("Фото отправлено в общий пул ERO для анализа…");
+          if (isRequestChatVisible()) showStatus("Отправляю фото на анализ через твой личный ключ…");
           if (isRequestChatVisible()) bubble.textContent = "Сначала изучу фотографию, затем продолжу наш разговор.";
-          const imageDescription = await analyzeImages(images, messageText);
+          const imageDescription = await analyzeImages(images, messageText, requestAuthToken);
           storedContent = encodeStoredMessage(messageText, images, imageDescription);
           conversationHistory[conversationHistory.length - 1].content = storedContent;
           if (isRequestChatVisible()) {
@@ -2632,7 +2705,7 @@
         };
         const response = await fetch(PUBLIC_API_URL, {
           method: "POST",
-          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          headers: { "Content-Type": "application/json", "Accept": "application/json", "Authorization": "Bearer " + requestAuthToken },
           body: JSON.stringify({ kind: "chat", payload: chatPayload })
         });
 
@@ -2792,6 +2865,84 @@
     document.getElementById("clearButton").addEventListener("click", startNewChat);
     document.getElementById("sidebarNewChat").addEventListener("click", startNewChat);
     document.getElementById("mobileNewChat").addEventListener("click", startNewChat);
+    const settingsShade = document.getElementById("settingsShade");
+    const apiKeyForm = document.getElementById("apiKeyForm");
+    const apiKeyInput = document.getElementById("userApiKeyInput");
+    const apiKeyStatus = document.getElementById("apiKeyStatus");
+    document.getElementById("settingsButton").addEventListener("click", async function() {
+      if (!currentUser || !authToken) {
+        showStatus("Для подключения личного ключа сначала войди через NettleGroup Verify.", true);
+        startVerifyLogin();
+        return;
+      }
+      settingsShade.classList.add("open");
+      apiKeyStatus.dataset.state = "";
+      apiKeyStatus.textContent = "Загружаю состояние ключа…";
+      try { await refreshApiKeySettings(); }
+      catch (error) {
+        apiKeyStatus.dataset.state = "error";
+        apiKeyStatus.textContent = error.message || "Не удалось загрузить настройки ключа.";
+      }
+    });
+    document.getElementById("closeSettings").addEventListener("click", function() {
+      settingsShade.classList.remove("open");
+      apiKeyInput.value = "";
+    });
+    settingsShade.addEventListener("click", function(event) {
+      if (event.target === settingsShade) {
+        settingsShade.classList.remove("open");
+        apiKeyInput.value = "";
+      }
+    });
+    apiKeyForm.addEventListener("submit", async function(event) {
+      event.preventDefault();
+      const apiKey = apiKeyInput.value.trim();
+      const saveButton = document.getElementById("saveApiKey");
+      if (apiKey.length < 12 || apiKey.length > 512 || /[\\r\\n\\s]/.test(apiKey)) {
+        apiKeyStatus.dataset.state = "error";
+        apiKeyStatus.textContent = "Проверь ключ: он должен быть одной строкой длиной от 12 до 512 символов.";
+        return;
+      }
+      saveButton.disabled = true;
+      apiKeyStatus.dataset.state = "";
+      apiKeyStatus.textContent = "Сохраняю ключ в зашифрованном виде…";
+      try {
+        const data = await apiRequest("/api/ero/settings/api-key", {
+          method: "POST",
+          body: JSON.stringify({ provider: "kyrune", apiKey: apiKey })
+        });
+        apiKeyInput.value = "";
+        await refreshApiKeySettings();
+        apiKeyStatus.dataset.state = "success";
+        apiKeyStatus.textContent = data.message || "Личный API-ключ сохранён.";
+        showStatus("Личный API-ключ подключён. Следующий запрос проверит его доступность.");
+      } catch (error) {
+        apiKeyStatus.dataset.state = "error";
+        apiKeyStatus.textContent = error.message || "Не удалось сохранить API-ключ.";
+      } finally {
+        saveButton.disabled = false;
+      }
+    });
+    document.getElementById("removeApiKey").addEventListener("click", async function() {
+      if (!confirm("Удалить сохранённый API-ключ из твоего аккаунта?")) return;
+      const button = document.getElementById("removeApiKey");
+      button.disabled = true;
+      try {
+        await apiRequest("/api/ero/settings/api-key", { method: "DELETE" });
+        personalApiKeyConfigured = false;
+        personalApiKeyMetadata = null;
+        await refreshApiKeySettings();
+        apiKeyStatus.dataset.state = "success";
+        apiKeyStatus.textContent = "Личный API-ключ удалён. Чтобы продолжить, добавь новый.";
+        showStatus("Личный API-ключ удалён.");
+      } catch (error) {
+        apiKeyStatus.dataset.state = "error";
+        apiKeyStatus.textContent = error.message || "Не удалось удалить ключ.";
+      } finally {
+        button.disabled = false;
+      }
+    });
+
     document.getElementById("authButton").addEventListener("click", function() {
       if (!currentUser) {
         startVerifyLogin();
@@ -2800,6 +2951,9 @@
       if (confirm("Выйти из аккаунта ERO? Сохранённые диалоги останутся в облаке.")) {
         authToken = "";
         currentUser = null;
+        personalApiKeyConfigured = false;
+        personalApiKeyMetadata = null;
+        settingsShade.classList.remove("open");
         cloudChats = [];
         activeChatId = null;
         history = [];
@@ -2834,7 +2988,7 @@
     renderChatList();
     initializeAccount();
     if (localStorage.getItem(AGE_STORAGE) !== "yes") ageShade.classList.add("open");
-    showStatus("Все запросы обрабатываются через общий пул ERO. Личный API-ключ не требуется.");
+    showStatus("Войди через Verify и добавь личный API-ключ в настройках, чтобы начать диалог.");
   </script>
 </body>
 </html>
